@@ -1,0 +1,3482 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XUCARNO PRINT — Cetak Dokumen Mudah, Cepat, dan Praktis.</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#071527',
+              900: '#0F294A',
+              800: '#163863',
+              700: '#1E3A8A',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- PDF.js (Pembaca & Render Halaman PDF di Browser) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <!-- jsPDF (Generator Nota Transaksi PDF Otomatis) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    /* Custom scrollbar minimalis */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- =====================================================================
+       TOAST NOTIFICATION CONTAINER (Pengganti alert() yang modern)
+  ====================================================================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- =====================================================================
+       CUSTOM CONFIRMATION MODAL (Pengganti confirm() yang aman)
+  ====================================================================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 animate-fade-in">
+      <div class="flex items-start gap-3.5">
+        <div id="confirmIconBox" class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+          </svg>
+        </div>
+        <div class="flex-1">
+          <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Konfirmasi Tindakan</h3>
+          <p id="confirmMessage" class="text-sm text-slate-600 mt-1.5 leading-relaxed">Apakah Anda yakin ingin melanjutkan?</p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          Batal
+        </button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition shadow-xs">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       HEADER / NAVBAR UTAMA
+  ====================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
+        <!-- Brand & Logo SVG Minimalis -->
+        <button type="button" onclick="switchMainView('customer')" class="flex items-center gap-3 text-left group focus:outline-none">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-navy-900 text-white flex items-center justify-center shadow-sm group-hover:bg-blue-600 transition-colors shrink-0">
+            <!-- Ikon Printer SVG Minimalis -->
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4a1 1 0 011-1h10a1 1 0 011 1v5" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2" />
+              <rect x="6" y="14" width="12" height="7" rx="1" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="18" cy="12" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-base sm:text-lg font-extrabold tracking-tight text-navy-900">XUCARNO PRINT</span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-500 font-medium line-clamp-1">Cetak Dokumen Mudah, Cepat, dan Praktis.</p>
+          </div>
+        </button>
+
+        <!-- Navigasi Utama -->
+        <nav class="flex items-center gap-2">
+          <button id="navCustomerBtn" type="button" onclick="switchMainView('customer')"
+            class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-navy-900 text-white shadow-xs">
+            <svg class="w-4 h-4 hidden sm:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Pemesanan</span>
+          </button>
+
+          <button id="navAdminBtn" type="button" onclick="switchMainView('admin')"
+            class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200">
+            <svg class="w-4 h-4 hidden sm:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span id="navAdminLabel">Admin</span>
+          </button>
+
+          <button id="navLogoutBtn" type="button" onclick="handleAdminLogout()"
+            class="hidden px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition items-center gap-1.5"
+            title="Keluar dari sesi Admin">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            <span class="hidden md:inline">Logout</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       HALAMAN 1: PEMESANAN PELANGGAN
+  ====================================================================== -->
+  <main id="customerView" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- 1. BANNER PENGUMUMAN AKTIF -->
+    <section id="customerAnnouncementsSection" class="hidden space-y-3" aria-label="Pengumuman Layanan">
+      <!-- Dirender secara dinamis dari LocalStorage -->
+    </section>
+
+    <!-- 2. HERO RINGKAS & KARTU INFO JAM OPERASIONAL REAL-TIME -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <!-- Intro Brand Card -->
+      <div class="lg:col-span-7 bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 text-white rounded-2xl p-6 sm:p-8 shadow-md flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-52 h-52 rounded-full bg-blue-500/10 pointer-events-none"></div>
+        <div class="relative z-10">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-blue-100 mb-4">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Deteksi Warna Otomatis & Kalkulasi Real-Time</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+            Cetak Dokumen PDF Tanpa Antre, Harga Transparan Per Halaman.
+          </h1>
+          <p class="text-sm sm:text-base text-slate-200 mt-3 leading-relaxed max-w-2xl">
+            Unggah file PDF Anda, sistem kami menganalisis kategori cetak tiap halaman secara otomatis, hitung biaya instan, dan kirim langsung ke WhatsApp admin.
+          </p>
+        </div>
+
+        <div class="relative z-10 mt-6 pt-5 border-t border-white/15 grid grid-cols-3 gap-3 text-xs sm:text-sm">
+          <div>
+            <p class="text-slate-300 text-[11px] uppercase tracking-wider">Hitam Putih</p>
+            <p id="heroPriceBw" class="font-bold text-white text-sm sm:text-base mt-0.5">Rp750<span class="text-xs font-normal text-slate-300">/hal</span></p>
+          </div>
+          <div>
+            <p class="text-slate-300 text-[11px] uppercase tracking-wider">Warna Standar</p>
+            <p id="heroPriceStd" class="font-bold text-white text-sm sm:text-base mt-0.5">Rp2.500<span class="text-xs font-normal text-slate-300">/hal</span></p>
+          </div>
+          <div>
+            <p class="text-slate-300 text-[11px] uppercase tracking-wider">Full Warna</p>
+            <p id="heroPriceFull" class="font-bold text-white text-sm sm:text-base mt-0.5">Rp5.000<span class="text-xs font-normal text-slate-300">/hal</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kartu Jam Operasional & Status Layanan Real-Time -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2 text-navy-900">
+              <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <h2 class="text-base font-bold">Jam Operasional</h2>
+            </div>
+            <span id="serviceStatusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>MEMERIKSA...</span>
+            </span>
+          </div>
+
+          <div class="space-y-2.5 text-sm">
+            <div class="flex items-center justify-between py-2 border-b border-slate-100">
+              <span class="text-slate-600 font-medium">Senin – Jumat</span>
+              <span id="displayHoursWeekday" class="font-bold text-slate-900">08.00 – 21.00</span>
+            </div>
+            <div class="flex items-center justify-between py-2 border-b border-slate-100">
+              <span class="text-slate-600 font-medium">Sabtu</span>
+              <span id="displayHoursSaturday" class="font-bold text-slate-900">09.00 – 20.00</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-slate-600 font-medium">Minggu</span>
+              <span id="displayHoursSunday" class="font-bold text-slate-900">09.00 – 20.00</span>
+            </div>
+          </div>
+
+          <!-- Info Libur & Keterangan Khusus -->
+          <div id="displayHolidayBox" class="hidden mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900"></div>
+          <div id="displaySpecialNoteBox" class="hidden mt-3 p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-navy-900"></div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span>Lokasi Ambil: <strong class="text-slate-700">Kost Jewel</strong></span>
+          <span>WhatsApp: <strong class="text-slate-700">0895-3550-38020</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. FORMULIR PEMESANAN & KALKULATOR HARGA REAL-TIME -->
+    <form id="orderForm" novalidate class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- KOLOM KIRI (7 KOLOM): FORMULIR INPUT PELANGGAN -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Step 1: Data Pemesan -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex items-center gap-3 border-b border-slate-100 pb-3.5">
+            <span class="w-7 h-7 rounded-lg bg-navy-900 text-white text-xs font-bold flex items-center justify-center">1</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Data Pemesan</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="customerName" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                Nama Pemesan <span class="text-red-600">*</span>
+              </label>
+              <input type="text" id="customerName" required placeholder="Contoh: Ahmad Fauzan"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+              <p id="errCustomerName" class="hidden text-xs text-red-600 mt-1 font-medium"></p>
+            </div>
+
+            <div>
+              <label for="customerWhatsapp" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                Nomor WhatsApp <span class="text-red-600">*</span>
+              </label>
+              <input type="tel" id="customerWhatsapp" required placeholder="Contoh: 081234567890"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+              <p id="errCustomerWhatsapp" class="hidden text-xs text-red-600 mt-1 font-medium"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Upload Dokumen PDF & Analisis Warna -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-lg bg-navy-900 text-white text-xs font-bold flex items-center justify-center">2</span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Unggah Dokumen PDF & Pengaturan Cetak</h2>
+            </div>
+            <span id="pdfPageCountBadge" class="hidden px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">
+              0 Halaman
+            </span>
+          </div>
+
+          <!-- Area Upload PDF -->
+          <div>
+            <label for="pdfFileInput" id="pdfDropZone"
+              class="flex flex-col items-center justify-center w-full p-6 border-2 border-dashed border-slate-300 hover:border-blue-600 rounded-2xl bg-slate-50/70 hover:bg-blue-50/40 cursor-pointer transition text-center">
+              <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <p class="text-sm font-bold text-slate-800" id="pdfUploadTitle">Klik untuk memilih file PDF atau seret ke sini</p>
+              <p class="text-xs text-slate-500 mt-1" id="pdfUploadSubtitle">Format didukung: PDF (.pdf). Dianalisis langsung di browser tanpa diunggah ke server luar.</p>
+              <input type="file" id="pdfFileInput" accept=".pdf,application/pdf" class="hidden" />
+            </label>
+            <p id="errPdfFile" class="hidden text-xs text-red-600 mt-1.5 font-medium"></p>
+
+            <!-- Progress Analisis PDF -->
+            <div id="pdfAnalysisProgress" class="hidden mt-4 p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
+              <div class="flex items-center justify-between text-xs font-semibold text-navy-900">
+                <span id="pdfProgressLabel">Menganalisis halaman PDF...</span>
+                <span id="pdfProgressPercent">0%</span>
+              </div>
+              <div class="w-full bg-blue-200/70 rounded-full h-2 overflow-hidden">
+                <div id="pdfProgressBar" class="bg-blue-600 h-2 rounded-full transition-all duration-150" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pilihan Metode Cetak -->
+          <div class="space-y-3">
+            <label class="block text-sm font-semibold text-slate-700">Pilihan Metode Cetak</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Opsi A: Rekomendasi Otomatis -->
+              <label id="cardModeAuto" class="relative flex items-start gap-3 p-4 rounded-xl border-2 border-blue-600 bg-blue-50/40 cursor-pointer transition">
+                <input type="radio" name="printMode" value="auto" checked class="mt-1 accent-blue-600 w-4 h-4" />
+                <div>
+                  <span class="block text-sm font-bold text-navy-900">A. Rekomendasi Otomatis per Halaman</span>
+                  <span class="block text-xs text-slate-600 mt-1">Sistem mendeteksi warna tiap halaman & bisa disesuaikan manual.</span>
+                </div>
+              </label>
+
+              <!-- Opsi B: Cetak Semua Hitam Putih -->
+              <label id="cardModeBwAll" class="relative flex items-start gap-3 p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white cursor-pointer transition">
+                <input type="radio" name="printMode" value="bw_all" class="mt-1 accent-blue-600 w-4 h-4" />
+                <div>
+                  <span class="block text-sm font-bold text-navy-900">B. Cetak Semua Hitam Putih</span>
+                  <span class="block text-xs text-slate-600 mt-1">Seluruh halaman dicetak hitam putih (<span id="labelBwRateInline">Rp750</span>/hal).</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Panel Tabel Deteksi Halaman (Muncul setelah PDF diunggah) -->
+          <div id="pageDetectionWrapper" class="hidden space-y-3 pt-2">
+            <!-- Mode B Notice -->
+            <div id="bwAllNoticeBox" class="hidden p-4 rounded-xl bg-slate-100 border border-slate-200 text-sm text-slate-700 flex items-center gap-3">
+              <svg class="w-5 h-5 text-navy-900 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Seluruh <strong id="bwAllPageTotal">0</strong> halaman diatur ke kategori <strong>Hitam Putih</strong>.</span>
+            </div>
+
+            <!-- Mode A Table & Controls -->
+            <div id="autoDetectionTableBox" class="space-y-3">
+              <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200/90 text-xs text-amber-900 leading-relaxed">
+                <strong>Catatan Estimasi:</strong> Deteksi warna dilakukan berdasarkan analisis piksel hasil render halaman dan bersifat estimasi. Anda dapat menekan <strong>Edit Kategori</strong> untuk mengubah kategori halaman secara manual.
+              </div>
+
+              <!-- Tombol Kontrol Tabel -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="btnEditCategories" onclick="enableCategoryEditMode()"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-navy-900 text-white hover:bg-navy-800 transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    <span>Edit Kategori</span>
+                  </button>
+
+                  <button type="button" id="btnApplyCategories" onclick="applyCategoryEdits()"
+                    class="hidden px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>Terapkan</span>
+                  </button>
+
+                  <button type="button" id="btnResetAutoDetection" onclick="resetToAutoDetection()"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>Kembali ke Deteksi Otomatis</span>
+                  </button>
+                </div>
+                <span id="manualEditStatusBadge" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800">
+                  Disesuaikan Manual
+                </span>
+              </div>
+
+              <!-- Tabel Per Halaman -->
+              <div class="border border-slate-200 rounded-xl overflow-hidden max-h-80 overflow-y-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider sticky top-0 z-10 border-b border-slate-200">
+                    <tr>
+                      <th class="py-3 px-4 font-bold">Halaman</th>
+                      <th class="py-3 px-4 font-bold">Kategori</th>
+                      <th class="py-3 px-4 font-bold text-right">Harga</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pagesTableBody" class="divide-y divide-slate-100 bg-white">
+                    <!-- Diisi dinamis oleh JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Jumlah Rangkap / Copy -->
+          <div class="pt-2 border-t border-slate-100">
+            <label for="copyCount" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Jumlah Rangkap / Copy <span class="text-red-600">*</span>
+            </label>
+            <div class="flex items-center gap-3 max-w-xs">
+              <button type="button" onclick="adjustCopyCount(-1)"
+                class="w-11 h-11 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg flex items-center justify-center transition">
+                −
+              </button>
+              <input type="number" id="copyCount" value="1" min="1" max="500" required
+                class="w-24 text-center py-2.5 rounded-xl border border-slate-300 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              <button type="button" onclick="adjustCopyCount(1)"
+                class="w-11 h-11 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-lg flex items-center justify-center transition">
+                +
+              </button>
+              <span class="text-xs text-slate-500 font-medium">rangkap</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Metode Pengambilan & Catatan -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex items-center gap-3 border-b border-slate-100 pb-3.5">
+            <span class="w-7 h-7 rounded-lg bg-navy-900 text-white text-xs font-bold flex items-center justify-center">3</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Metode Pengambilan & Catatan</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Ambil di Kost Jewel -->
+            <label id="cardDeliveryPickup" class="flex items-start gap-3 p-4 rounded-xl border-2 border-blue-600 bg-blue-50/40 cursor-pointer transition">
+              <input type="radio" name="deliveryMethod" value="pickup" checked class="mt-1 accent-blue-600 w-4 h-4" />
+              <div class="flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-navy-900">Ambil di Kost Jewel</span>
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">GRATIS (Rp0)</span>
+                </div>
+                <span class="block text-xs text-slate-600 mt-1">Ambil langsung di lokasi XUCARNO PRINT (Kost Jewel).</span>
+              </div>
+            </label>
+
+            <!-- Kirim Kurir Instan -->
+            <label id="cardDeliveryCourier" class="flex items-start gap-3 p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white cursor-pointer transition">
+              <input type="radio" name="deliveryMethod" value="courier" class="mt-1 accent-blue-600 w-4 h-4" />
+              <div class="flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-navy-900">Kirim Kurir Instan</span>
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold">GRATIS (Rp0)</span>
+                </div>
+                <span class="block text-xs text-slate-600 mt-1">Diantar langsung ke alamat tujuan Anda tanpa ongkir.</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Input Alamat Tujuan (Muncul jika Kurir Instan dipilih) -->
+          <div id="deliveryAddressWrapper" class="hidden animate-fade-in">
+            <label for="deliveryAddress" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Alamat Tujuan Lengkap <span class="text-red-600">*</span>
+            </label>
+            <textarea id="deliveryAddress" rows="2" placeholder="Masukkan nama jalan, nomor rumah/kost, patokan, dan kelurahan..."
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 transition"></textarea>
+            <p id="errDeliveryAddress" class="hidden text-xs text-red-600 mt-1 font-medium"></p>
+          </div>
+
+          <!-- Catatan Tambahan -->
+          <div>
+            <label for="orderNotes" class="block text-sm font-semibold text-slate-700 mb-1.5">
+              Catatan Tambahan <span class="text-slate-400 font-normal">(Opsional)</span>
+            </label>
+            <textarea id="orderNotes" rows="2" placeholder="Contoh: Jilid lakban hitam, cetak bolak-balik, atau permintaan khusus lainnya..."
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 transition"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN (5 KOLOM): KALKULATOR HARGA TRANSPARAN & TOMBOL PESAN -->
+      <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
+          <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold">Kalkulator Harga Transparan</h2>
+              <p class="text-xs text-slate-300 mt-0.5">Perhitungan biaya otomatis & real-time</p>
+            </div>
+            <svg class="w-6 h-6 text-blue-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+          </div>
+
+          <div class="p-6 space-y-4">
+            <!-- Info Dokumen -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs">
+              <span class="text-slate-500 font-medium">Dokumen PDF:</span>
+              <span id="calcFileName" class="font-bold text-slate-800 truncate max-w-[200px]">Belum diunggah</span>
+            </div>
+
+            <!-- Rincian Per Kategori -->
+            <div class="space-y-3 text-sm">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="font-semibold text-slate-800">Hitam Putih</span>
+                  <span id="calcBwFormula" class="block text-xs text-slate-500">0 hal × Rp750</span>
+                </div>
+                <span id="calcBwTotal" class="font-bold text-slate-900">Rp0</span>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="font-semibold text-slate-800">Warna Standar</span>
+                  <span id="calcStdFormula" class="block text-xs text-slate-500">0 hal × Rp2.500</span>
+                </div>
+                <span id="calcStdTotal" class="font-bold text-slate-900">Rp0</span>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="font-semibold text-slate-800">Full Warna</span>
+                  <span id="calcFullFormula" class="block text-xs text-slate-500">0 hal × Rp5.000</span>
+                </div>
+                <span id="calcFullTotal" class="font-bold text-slate-900">Rp0</span>
+              </div>
+            </div>
+
+            <!-- Subtotal & Rangkap -->
+            <div class="pt-3 border-t border-dashed border-slate-200 space-y-2 text-sm">
+              <div class="flex items-center justify-between text-slate-600">
+                <span>Subtotal per Rangkap (<span id="calcTotalPages">0</span> hal)</span>
+                <span id="calcSubtotalPerCopy" class="font-semibold text-slate-900">Rp0</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-600">
+                <span>Jumlah Rangkap / Copy</span>
+                <span id="calcCopiesDisplay" class="font-semibold text-slate-900">× 1</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-600">
+                <span>Biaya Pengambilan / Kurir</span>
+                <span class="font-semibold text-emerald-600">Rp0 (Gratis)</span>
+              </div>
+            </div>
+
+            <!-- Grand Total -->
+            <div class="p-4 rounded-xl bg-blue-50/80 border border-blue-200 flex items-center justify-between">
+              <div>
+                <span class="block text-xs font-bold uppercase tracking-wider text-navy-900">Total Pembayaran</span>
+                <span class="text-[11px] text-slate-500">Sudah termasuk semua rincian</span>
+              </div>
+              <span id="calcGrandTotal" class="text-2xl font-extrabold text-navy-900">Rp0</span>
+            </div>
+
+            <!-- Tombol Submit Utama -->
+            <button type="submit" id="btnSubmitOrder"
+              class="w-full py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition flex items-center justify-center gap-2.5">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+              <span>PESAN SEKARANG</span>
+            </button>
+
+            <p class="text-[11px] text-center text-slate-500 leading-relaxed">
+              Pesanan akan tersimpan otomatis, membuat Nota PDF, dan membuka WhatsApp Admin (<strong>0895355038020</strong>).
+            </p>
+          </div>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <!-- =====================================================================
+       MODAL KONFIRMASI PESANAN & INTEGRASI WHATSAPP
+  ====================================================================== -->
+  <div id="orderSuccessModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 sm:p-7 my-auto animate-fade-in space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Pesanan Berhasil Dibuat</span>
+            <h3 id="modalTxNumber" class="text-xl font-extrabold text-navy-900">XP-20261130-1001</h3>
+          </div>
+        </div>
+        <button type="button" onclick="closeOrderSuccessModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" title="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Ringkasan Singkat -->
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm space-y-1.5">
+        <div class="flex justify-between">
+          <span class="text-slate-500">Pemesan:</span>
+          <span id="modalTxCustomer" class="font-bold text-slate-900">-</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Dokumen:</span>
+          <span id="modalTxDoc" class="font-semibold text-slate-800 truncate max-w-[230px]">-</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Total Pembayaran:</span>
+          <span id="modalTxTotal" class="font-extrabold text-navy-900">Rp0</span>
+        </div>
+      </div>
+
+      <!-- Petunjuk Jujur Pengiriman File ke WhatsApp -->
+      <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+        <h4 class="text-xs sm:text-sm font-bold text-amber-900 flex items-center gap-2">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Petunjuk Penting Pengiriman File ke WhatsApp</span>
+        </h4>
+        <p class="text-xs text-amber-900/90 leading-relaxed">
+          Karena sistem ini berjalan langsung di browser tanpa WhatsApp API berbayar, <strong>file PDF tidak terkirim otomatis</strong> ke dalam chat. Silakan ikuti langkah berikut:
+        </p>
+        <ol class="list-decimal list-inside text-xs text-amber-950 font-medium space-y-1 pt-0.5">
+          <li>Klik <strong>Unduh Dokumen Asli</strong> di bawah ini.</li>
+          <li>Klik <strong>Unduh Nota PDF</strong> sebagai bukti pesanan.</li>
+          <li>Lampirkan (attach) <strong>kedua file tersebut</strong> ke ruang chat WhatsApp admin yang telah terbuka.</li>
+        </ol>
+      </div>
+
+      <!-- Tombol Aksi Unduh & WhatsApp -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button type="button" id="modalBtnDownloadOriginal"
+          class="py-3 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Unduh Dokumen Asli</span>
+        </button>
+
+        <button type="button" id="modalBtnDownloadReceipt"
+          class="py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Unduh Nota PDF</span>
+        </button>
+      </div>
+
+      <button type="button" id="modalBtnReopenWa"
+        class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-xs">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+        </svg>
+        <span>Buka Ulang WhatsApp Admin</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       HALAMAN 2A: LOGIN ADMIN
+  ====================================================================== -->
+  <section id="adminLoginView" class="hidden flex-1 max-w-md w-full mx-auto px-4 py-12 flex-col justify-center">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-6 animate-fade-in">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-navy-900 text-white flex items-center justify-center mx-auto shadow-sm">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-extrabold text-navy-900">Login Dashboard Admin</h1>
+        <p class="text-xs text-slate-500">Masuk untuk mengelola pesanan, tarif cetak, jadwal, dan laporan XUCARNO PRINT.</p>
+      </div>
+
+      <form id="adminLoginForm" class="space-y-4">
+        <div>
+          <label for="adminUsernameInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Username</label>
+          <input type="text" id="adminUsernameInput" required autocomplete="username" placeholder="Masukkan username admin"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 transition" />
+        </div>
+
+        <div>
+          <label for="adminPasswordInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Password</label>
+          <div class="relative">
+            <input type="password" id="adminPasswordInput" required autocomplete="current-password" placeholder="Masukkan password admin"
+              class="w-full px-4 py-2.5 pr-11 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 transition" />
+            <button type="button" onclick="togglePasswordVisibility('adminPasswordInput')"
+              class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700" title="Tampilkan/Sembunyikan Password">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <p id="adminLoginError" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 p-3 rounded-xl"></p>
+
+        <button type="submit"
+          class="w-full py-3 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm transition shadow-sm">
+          Masuk ke Dashboard
+        </button>
+      </form>
+
+      <!-- Transparansi Keamanan Sisi Klien -->
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
+        <strong>Catatan Keamanan:</strong> Autentikasi ini menggunakan validasi JavaScript sisi klien (SHA-256 + Salt di LocalStorage) sebagai proteksi dasar untuk website statis tanpa server/backend.
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       HALAMAN 2B: DASHBOARD ADMIN (9 MENU LENGKAP)
+  ====================================================================== -->
+  <section id="adminDashboardView" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- SIDEBAR NAVIGASI ADMIN (9 MENU) -->
+      <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-3 shadow-xs lg:sticky lg:top-24">
+        <div class="px-3 py-2.5 mb-2 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Panel Pemilik</p>
+            <p id="adminSidebarUsername" class="text-sm font-extrabold text-navy-900">xucarnoprint</p>
+          </div>
+          <button type="button" onclick="handleAdminLogout()" class="text-xs font-semibold text-red-600 hover:underline">
+            Logout
+          </button>
+        </div>
+
+        <nav id="adminMenuNav" class="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0">
+          <button type="button" data-tab="ringkasan" onclick="switchAdminTab('ringkasan')"
+            class="admin-tab-btn shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-navy-900 text-white transition text-left">
+            <span>1. Ringkasan</span>
+          </button>
+          <button type="button" data-tab="pesanan" onclick="switchAdminTab('pesanan')"
+            class="admin-tab-btn shrink-0 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition text-left">
+            <span>2. Kelola Pesanan</span>
+            <span id="sidebarNewOrdersBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">0</span>
+          </button>
+          <button type="button" data-tab="riwayat" onclick="switchAdminTab('riwayat')"
+            class="admin-tab-btn shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition text-left">
+            <span>3. Riwayat Transaksi</span>
+          </button>
+          <button type="button" data-tab="harga" onclick="switchAdminTab('harga')"
+            class="admin-tab-btn shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition text-left">
+            <span>4. Pengaturan Harga</span>
+          </button>
+          <button type="button" data-tab="deteksi" onclick="switchAdminTab('deteksi')"
+            class="admin-tab-btn shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition text-left">
+            <span>5. Pengaturan Deteksi Warna</span>
+          </button>
+          <button type="button" data-tab="operasional" onclick="switchAdminTab('operasional')"
+            class="admin-tab-btn shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition text-left">
+            <span>6. Jam Operasional</span>
+          </button>
+          <button type="button" data-tab="pengumuman" onclick="switchAdminTab('pengumuman')"
+            class="admin-tab-btn shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition text-left">
+            <span>7. Pengumuman</span>
+          </button>
+          <button type="button" data-tab="laporan" onclick="switchAdminTab('laporan')"
+            class="admin-tab-btn shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition text-left">
+            <span>8. Laporan Transaksi</span>
+          </button>
+          <button type="button" data-tab="pengaturan_admin" onclick="switchAdminTab('pengaturan_admin')"
+            class="admin-tab-btn shrink-0 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition text-left">
+            <span>9. Pengaturan Admin</span>
+          </button>
+        </nav>
+      </aside>
+
+      <!-- KONTEN UTAMA DASHBOARD ADMIN -->
+      <div class="lg:col-span-9 space-y-6">
+
+        <!-- TAB 1: RINGKASAN -->
+        <div id="adminTab-ringkasan" class="admin-tab-panel space-y-6 animate-fade-in">
+          <div>
+            <h2 class="text-xl font-extrabold text-navy-900">Ringkasan Bisnis</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Statistik real-time dari data transaksi tersimpan di IndexedDB browser ini.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Pesanan</p>
+              <p id="statTotalOrders" class="text-2xl font-extrabold text-navy-900 mt-2">0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <p class="text-xs font-semibold text-blue-600 uppercase tracking-wider">Pesanan Baru</p>
+              <p id="statNewOrders" class="text-2xl font-extrabold text-blue-600 mt-2">0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Pesanan Selesai</p>
+              <p id="statCompletedOrders" class="text-2xl font-extrabold text-emerald-600 mt-2">0</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Pendapatan</p>
+              <p id="statTotalRevenue" class="text-2xl font-extrabold text-slate-900 mt-2">Rp0</p>
+            </div>
+          </div>
+
+          <!-- Pesanan Terbaru -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-slate-900">Pesanan Terbaru</h3>
+              <button type="button" onclick="switchAdminTab('pesanan')" class="text-xs font-semibold text-blue-600 hover:underline">
+                Lihat Semua Pesanan →
+              </button>
+            </div>
+            <div id="recentOrdersContainer"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: KELOLA PESANAN -->
+        <div id="adminTab-pesanan" class="admin-tab-panel hidden space-y-5 animate-fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-navy-900">Kelola Pesanan</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Unduh dokumen PDF asli pelanggan, unduh nota, dan perbarui status pesanan.</p>
+            </div>
+          </div>
+
+          <!-- Filter & Pencarian -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="text" id="manageOrderSearch" oninput="renderManageOrdersTable()" placeholder="Cari nomor transaksi, nama, WA..."
+              class="sm:col-span-2 px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            <select id="manageOrderStatusFilter" onchange="renderManageOrdersTable()"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600">
+              <option value="ALL">Semua Status</option>
+              <option value="Pesanan Baru">Pesanan Baru</option>
+              <option value="Menunggu Konfirmasi">Menunggu Konfirmasi</option>
+              <option value="Sedang Dicetak">Sedang Dicetak</option>
+              <option value="Siap Diambil">Siap Diambil</option>
+              <option value="Dalam Pengiriman">Dalam Pengiriman</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Dibatalkan">Dibatalkan</option>
+            </select>
+          </div>
+
+          <div id="manageOrdersList" class="space-y-4"></div>
+        </div>
+
+        <!-- TAB 3: RIWAYAT TRANSAKSI -->
+        <div id="adminTab-riwayat" class="admin-tab-panel hidden space-y-5 animate-fade-in">
+          <div>
+            <h2 class="text-xl font-extrabold text-navy-900">Riwayat Transaksi</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Arsip seluruh transaksi menggunakan tarif yang berlaku saat transaksi dibuat.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <input type="text" id="historySearchInput" oninput="renderTransactionHistory()" placeholder="Cari nomor transaksi, nama pelanggan, atau nama file..."
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-100 text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
+                  <tr>
+                    <th class="py-3.5 px-4 font-bold">No. Transaksi</th>
+                    <th class="py-3.5 px-4 font-bold">Tanggal</th>
+                    <th class="py-3.5 px-4 font-bold">Pelanggan</th>
+                    <th class="py-3.5 px-4 font-bold">Rincian (Tarif Saat Itu)</th>
+                    <th class="py-3.5 px-4 font-bold">Total</th>
+                    <th class="py-3.5 px-4 font-bold">Status</th>
+                    <th class="py-3.5 px-4 font-bold text-right">Nota</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: PENGATURAN HARGA -->
+        <div id="adminTab-harga" class="admin-tab-panel hidden space-y-5 animate-fade-in">
+          <div>
+            <h2 class="text-xl font-extrabold text-navy-900">Pengaturan Harga Cetak</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Tarif baru akan tersimpan permanen di LocalStorage dan berlaku untuk pesanan berikutnya tanpa mengubah transaksi lama.</p>
+          </div>
+
+          <form id="priceSettingsForm" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5 max-w-xl">
+            <div>
+              <label for="inputPriceBw" class="block text-sm font-bold text-slate-800 mb-1.5">Harga Hitam Putih (Rp / halaman)</label>
+              <input type="number" id="inputPriceBw" min="0" step="50" required
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <div>
+              <label for="inputPriceStd" class="block text-sm font-bold text-slate-800 mb-1.5">Harga Warna Standar (Rp / halaman)</label>
+              <input type="number" id="inputPriceStd" min="0" step="50" required
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <div>
+              <label for="inputPriceFull" class="block text-sm font-bold text-slate-800 mb-1.5">Harga Full Warna (Rp / halaman)</label>
+              <input type="number" id="inputPriceFull" min="0" step="50" required
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <button type="submit"
+              class="px-6 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold transition shadow-xs">
+              SIMPAN HARGA
+            </button>
+          </form>
+        </div>
+
+        <!-- TAB 5: PENGATURAN DETEKSI WARNA -->
+        <div id="adminTab-deteksi" class="admin-tab-panel hidden space-y-5 animate-fade-in">
+          <div>
+            <h2 class="text-xl font-extrabold text-navy-900">Pengaturan Deteksi Warna</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Atur ambang batas persentase piksel berwarna pada halaman PDF untuk klasifikasi otomatis.</p>
+          </div>
+
+          <form id="thresholdSettingsForm" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5 max-w-2xl">
+            <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs text-navy-900 leading-relaxed">
+              <strong>Cara Kerja Deteksi:</strong> Sistem menghitung persentase piksel berwarna (non-grayscale) pada tiap halaman PDF:
+              <ul class="list-disc list-inside mt-1.5 space-y-1">
+                <li><strong>Hitam Putih:</strong> Persentase piksel warna ≤ Ambang Hitam Putih.</li>
+                <li><strong>Warna Standar:</strong> Di atas Ambang Hitam Putih hingga ≤ Ambang Warna Standar.</li>
+                <li><strong>Full Warna:</strong> Di atas Ambang Full Warna (blok warna besar / foto).</li>
+              </ul>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="inputThreshBw" class="block text-xs font-bold text-slate-700 mb-1.5">Ambang Hitam Putih (Maks. %)</label>
+                <input type="number" id="inputThreshBw" min="0" max="50" step="0.5" required
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+
+              <div>
+                <label for="inputThreshStd" class="block text-xs font-bold text-slate-700 mb-1.5">Ambang Warna Standar (Maks. %)</label>
+                <input type="number" id="inputThreshStd" min="1" max="95" step="1" required
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+
+              <div>
+                <label for="inputThreshFull" class="block text-xs font-bold text-slate-700 mb-1.5">Ambang Full Warna (Min. %)</label>
+                <input type="number" id="inputThreshFull" min="1" max="99" step="1" required
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+            </div>
+
+            <button type="submit"
+              class="px-6 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold transition shadow-xs">
+              SIMPAN AMBANG DETEKSI
+            </button>
+          </form>
+        </div>
+
+        <!-- TAB 6: JAM OPERASIONAL -->
+        <div id="adminTab-operasional" class="admin-tab-panel hidden space-y-5 animate-fade-in">
+          <div>
+            <h2 class="text-xl font-extrabold text-navy-900">Pengaturan Jam Operasional</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Perubahan jadwal, tutup sementara, hari libur, dan keterangan khusus langsung tampil di halaman pelanggan.</p>
+          </div>
+
+          <form id="hoursSettingsForm" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6">
+            <!-- Toggle Tutup Layanan Sementara -->
+            <div class="p-4 rounded-xl bg-red-50/70 border border-red-200 flex items-center justify-between gap-4">
+              <div>
+                <h3 class="text-sm font-bold text-red-900">Tutup Layanan Sementara</h3>
+                <p class="text-xs text-red-700 mt-0.5">Aktifkan jika toko tutup mendadak di luar jadwal normal.</p>
+              </div>
+              <input type="checkbox" id="inputTempClosed" class="w-5 h-5 accent-red-600 rounded cursor-pointer" />
+            </div>
+
+            <!-- Jadwal Reguler -->
+            <div class="space-y-4">
+              <!-- Senin - Jumat -->
+              <div class="p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
+                <div class="font-bold text-sm text-slate-900">Senin – Jumat</div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-1">Jam Buka</label>
+                  <input type="time" id="inputWeekdayOpen" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-1">Jam Tutup</label>
+                  <input type="time" id="inputWeekdayClose" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 sm:justify-end pt-2 sm:pt-4">
+                  <input type="checkbox" id="inputWeekdayClosed" class="w-4 h-4 accent-navy-900" />
+                  <span>Tutup</span>
+                </label>
+              </div>
+
+              <!-- Sabtu -->
+              <div class="p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
+                <div class="font-bold text-sm text-slate-900">Sabtu</div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-1">Jam Buka</label>
+                  <input type="time" id="inputSaturdayOpen" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-1">Jam Tutup</label>
+                  <input type="time" id="inputSaturdayClose" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 sm:justify-end pt-2 sm:pt-4">
+                  <input type="checkbox" id="inputSaturdayClosed" class="w-4 h-4 accent-navy-900" />
+                  <span>Tutup</span>
+                </label>
+              </div>
+
+              <!-- Minggu -->
+              <div class="p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
+                <div class="font-bold text-sm text-slate-900">Minggu</div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-1">Jam Buka</label>
+                  <input type="time" id="inputSundayOpen" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-1">Jam Tutup</label>
+                  <input type="time" id="inputSundayClose" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+                </div>
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 sm:justify-end pt-2 sm:pt-4">
+                  <input type="checkbox" id="inputSundayClosed" class="w-4 h-4 accent-navy-900" />
+                  <span>Tutup</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Pengaturan Hari Libur -->
+            <div class="space-y-2.5">
+              <label class="block text-sm font-bold text-slate-800">Daftar Tanggal Hari Libur</label>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="date" id="inputNewHolidayDate" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+                <button type="button" onclick="addHolidayDate()"
+                  class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
+                  + Tambah Tanggal Libur
+                </button>
+              </div>
+              <div id="adminHolidayTags" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <!-- Keterangan Khusus -->
+            <div>
+              <label for="inputSpecialNote" class="block text-sm font-bold text-slate-800 mb-1.5">Keterangan Khusus</label>
+              <input type="text" id="inputSpecialNote" placeholder="Contoh: Istirahat sholat Jumat pukul 11.45 - 13.00"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <button type="submit"
+              class="px-6 py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-bold transition shadow-xs">
+              SIMPAN JAM OPERASIONAL
+            </button>
+          </form>
+        </div>
+
+        <!-- TAB 7: PENGUMUMAN -->
+        <div id="adminTab-pengumuman" class="admin-tab-panel hidden space-y-5 animate-fade-in">
+          <div>
+            <h2 class="text-xl font-extrabold text-navy-900">Kelola Pengumuman</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Buat dan kelola banner informasi yang ditampilkan di halaman utama pelanggan.</p>
+          </div>
+
+          <!-- Form Tambah / Edit Pengumuman -->
+          <form id="announcementForm" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <input type="hidden" id="editAnnouncementId" value="" />
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="announcementFormTitle" class="text-sm font-bold text-navy-900">Buat Pengumuman Baru</h3>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="fillAnnouncementPreset('Layanan Sedang Dibuka', 'XUCARNO PRINT siap menerima pesanan cetak PDF Anda hari ini!', 'success')"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700">
+                  + Layanan dibuka
+                </button>
+                <button type="button" onclick="fillAnnouncementPreset('Pesanan Sedang Ramai', 'Antrean cetak sedang padat, estimasi pengerjaan sedikit lebih lama. Terima kasih!', 'warning')"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700">
+                  + Pesanan ramai
+                </button>
+                <button type="button" onclick="fillAnnouncementPreset('Layanan Tutup Sementara', 'Mohon maaf, layanan cetak sedang tutup sementara dan akan segera dibuka kembali.', 'danger')"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-medium text-slate-700">
+                  + Tutup sementara
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="sm:col-span-2">
+                <label for="inputAnnTitle" class="block text-xs font-bold text-slate-700 mb-1">Judul Pengumuman</label>
+                <input type="text" id="inputAnnTitle" required placeholder="Contoh: Layanan Sedang Dibuka"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label for="inputAnnType" class="block text-xs font-bold text-slate-700 mb-1">Tipe Banner</label>
+                <select id="inputAnnType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                  <option value="info">Info (Biru Navy)</option>
+                  <option value="success">Buka / Promo (Hijau)</option>
+                  <option value="warning">Peringatan / Ramai (Kuning)</option>
+                  <option value="danger">Tutup / Penting (Merah)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="inputAnnContent" class="block text-xs font-bold text-slate-700 mb-1">Isi Pesan Pengumuman</label>
+              <textarea id="inputAnnContent" rows="2" required placeholder="Tulis pesan informasi untuk pelanggan..."
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" id="inputAnnActive" checked class="w-4 h-4 accent-blue-600" />
+                <span>Tampilkan sekarang (Aktif)</span>
+              </label>
+
+              <div class="flex items-center gap-2">
+                <button type="button" id="btnCancelEditAnn" onclick="resetAnnouncementForm()"
+                  class="hidden px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
+                  Batal Edit
+                </button>
+                <button type="submit"
+                  class="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold transition">
+                  Simpan Pengumuman
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Daftar Pengumuman -->
+          <div id="adminAnnouncementsList" class="space-y-3"></div>
+        </div>
+
+        <!-- TAB 8: LAPORAN TRANSAKSI & EKSPOR CSV -->
+        <div id="adminTab-laporan" class="admin-tab-panel hidden space-y-5 animate-fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-navy-900">Laporan Transaksi & Ekspor CSV</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Filter berdasarkan rentang tanggal dan unduh laporan CSV siap buka di Microsoft Excel.</p>
+            </div>
+            <button type="button" onclick="exportTransactionsCSV()"
+              class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>EKSPOR CSV</span>
+            </button>
+          </div>
+
+          <!-- Filter Tanggal -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label for="reportStartDate" class="block text-xs font-bold text-slate-600 mb-1">Dari Tanggal</label>
+              <input type="date" id="reportStartDate" onchange="renderReportPreview()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label for="reportEndDate" class="block text-xs font-bold text-slate-600 mb-1">Sampai Tanggal</label>
+              <input type="date" id="reportEndDate" onchange="renderReportPreview()"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <button type="button" onclick="clearReportDateFilter()"
+              class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              Reset Filter Tanggal
+            </button>
+          </div>
+
+          <!-- Ringkasan Laporan -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <span>Menampilkan <strong id="reportFilteredCount">0</strong> transaksi</span>
+              <span>Total Nominal: <strong id="reportFilteredTotal" class="text-navy-900">Rp0</strong></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead class="bg-slate-100 text-slate-700 text-xs uppercase border-b border-slate-200">
+                  <tr>
+                    <th class="py-3 px-4 font-bold">No. Transaksi</th>
+                    <th class="py-3 px-4 font-bold">Tanggal</th>
+                    <th class="py-3 px-4 font-bold">Pelanggan</th>
+                    <th class="py-3 px-4 font-bold">Dokumen</th>
+                    <th class="py-3 px-4 font-bold">HP / Std / Full</th>
+                    <th class="py-3 px-4 font-bold">Rangkap</th>
+                    <th class="py-3 px-4 font-bold">Total</th>
+                    <th class="py-3 px-4 font-bold">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="reportTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 9: PENGATURAN ADMIN (KREDENSIAL, BACKUP, RESTORE, RESET) -->
+        <div id="adminTab-pengaturan_admin" class="admin-tab-panel hidden space-y-6 animate-fade-in">
+          <div>
+            <h2 class="text-xl font-extrabold text-navy-900">Pengaturan Admin & Manajemen Data</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Kelola kredensial login admin, pencadangan JSON, dan pemulihan data lokal.</p>
+          </div>
+
+          <!-- Peringatan Transparan Penyimpanan Lokal -->
+          <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-xs sm:text-sm text-navy-900 leading-relaxed">
+            <strong>Penting — Penyimpanan Lokal Browser:</strong> Seluruh pengaturan dan riwayat transaksi tersimpan secara lokal di browser dan perangkat ini (LocalStorage & IndexedDB). Data <strong>tidak otomatis tersinkronisasi</strong> ke komputer atau HP lain. Gunakan fitur <strong>BACKUP DATA</strong> secara berkala untuk memindahkan atau mengamankan data Anda.
+          </div>
+
+          <!-- Ubah Username & Password Admin -->
+          <form id="changeCredentialsForm" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4 max-w-xl">
+            <h3 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">Ubah Kredensial Admin</h3>
+
+            <div>
+              <label for="inputCurrentAdminPass" class="block text-xs font-bold text-slate-700 mb-1">Password Saat Ini *</label>
+              <input type="password" id="inputCurrentAdminPass" required placeholder="Masukkan password saat ini untuk verifikasi"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <div>
+              <label for="inputNewAdminUser" class="block text-xs font-bold text-slate-700 mb-1">Username Baru *</label>
+              <input type="text" id="inputNewAdminUser" required
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="inputNewAdminPass" class="block text-xs font-bold text-slate-700 mb-1">Password Baru *</label>
+                <input type="password" id="inputNewAdminPass" required minlength="6" placeholder="Minimal 6 karakter"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label for="inputConfirmNewAdminPass" class="block text-xs font-bold text-slate-700 mb-1">Konfirmasi Password Baru *</label>
+                <input type="password" id="inputConfirmNewAdminPass" required minlength="6" placeholder="Ulangi password baru"
+                  class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+            </div>
+
+            <button type="submit"
+              class="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs sm:text-sm font-bold transition">
+              Simpan Perubahan Login
+            </button>
+          </form>
+
+          <!-- Backup & Restore JSON -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <h3 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">Backup & Restore Data (Format JSON)</h3>
+            <p class="text-xs sm:text-sm text-slate-600">
+              Ekspor seluruh pengaturan (harga, jadwal, pengumuman) beserta seluruh riwayat transaksi & dokumen PDF dari IndexedDB ke satu file JSON.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" onclick="backupAllDataJSON()"
+                class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>BACKUP DATA (JSON)</span>
+              </button>
+
+              <label class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span>RESTORE DATA (JSON)</span>
+                <input type="file" id="restoreJsonInput" accept=".json,application/json" onchange="handleRestoreDataJSON(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Zona Hapus Data -->
+          <div class="bg-white rounded-2xl border border-red-200 p-6 shadow-xs space-y-4">
+            <h3 class="text-base font-bold text-red-700 border-b border-red-100 pb-3">Hapus Data Lokal</h3>
+            <p class="text-xs sm:text-sm text-slate-600">
+              Tindakan di bawah ini bersifat permanen. Pastikan Anda sudah melakukan <strong>BACKUP DATA</strong> terlebih dahulu.
+            </p>
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="button" onclick="confirmClearAllOrders()"
+                class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold transition">
+                Hapus Semua Pesanan & Dokumen (IndexedDB)
+              </button>
+              <button type="button" onclick="confirmResetSettings()"
+                class="px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs sm:text-sm font-bold transition">
+                Reset Pengaturan ke Default
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       FOOTER MINIMALIS
+  ====================================================================== -->
+  <footer class="bg-white border-t border-slate-200 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div class="flex items-center gap-2 font-semibold text-slate-700">
+        <span>XUCARNO PRINT</span>
+        <span>•</span>
+        <span>Cetak Dokumen Mudah, Cepat, dan Praktis.</span>
+      </div>
+      <div>
+        <span>Lokasi: Kost Jewel • WhatsApp Admin: 0895355038020</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       JAVASCRIPT LOGIC (100% MURNI, LOCALSTORAGE + INDEXEDDB + PDF.JS + JSPDF)
+  ====================================================================== -->
+  <script>
+    'use strict';
+
+    // Konfigurasi Worker PDF.js
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // =========================================================================
+    // 1. KONSTANTA & KUNCI PENYIMPANAN
+    // =========================================================================
+    const ADMIN_WA_INTL = '62895355038020';
+    const ADMIN_WA_LOCAL = '0895355038020';
+
+    const LS_KEYS = {
+      PRICES: 'xucarno_prices',
+      THRESHOLDS: 'xucarno_color_thresholds',
+      HOURS: 'xucarno_hours',
+      ANNOUNCEMENTS: 'xucarno_announcements',
+      ADMIN_AUTH: 'xucarno_admin_auth',
+    };
+
+    const SESSION_ADMIN_KEY = 'xucarno_admin_logged_in';
+
+    const DEFAULT_PRICES = {
+      bw: 750,
+      standard: 2500,
+      full: 5000,
+    };
+
+    const DEFAULT_THRESHOLDS = {
+      bwMax: 2,         // <= 2% piksel warna -> Hitam Putih
+      standardMax: 25,  // > 2% s/d <= 25% piksel warna -> Warna Standar
+      fullMin: 25,      // > 25% piksel warna -> Full Warna
+    };
+
+    const DEFAULT_HOURS = {
+      weekday: { open: '08:00', close: '21:00', closed: false },
+      saturday: { open: '09:00', close: '20:00', closed: false },
+      sunday: { open: '09:00', close: '20:00', closed: false },
+      tempClosed: false,
+      holidays: [],
+      specialNote: '',
+    };
+
+    const ORDER_STATUSES = [
+      'Pesanan Baru',
+      'Menunggu Konfirmasi',
+      'Sedang Dicetak',
+      'Siap Diambil',
+      'Dalam Pengiriman',
+      'Selesai',
+      'Dibatalkan',
+    ];
+
+    // =========================================================================
+    // 2. STATE APLIKASI DI MEMORI
+    // =========================================================================
+    let appState = {
+      currentView: 'customer',
+      currentAdminTab: 'ringkasan',
+      isAdminAuthenticated: sessionStorage.getItem(SESSION_ADMIN_KEY) === 'true',
+      // Data PDF aktif pada form pemesanan
+      uploadedFile: null,          // { name, buffer (ArrayBuffer), totalPages }
+      autoDetectedPages: [],       // [{ page: 1, category: 'bw'|'standard'|'full', colorPercent: 0.5 }]
+      workingPages: [],            // Salinan aktif (mengikuti auto, manual edit, atau bw_all)
+      isEditingCategories: false,
+      hasManualOverrides: false,
+      // Pesanan terakhir yang dibuat (untuk modal konfirmasi)
+      lastCreatedOrder: null,
+      lastWaUrl: '',
+      // Cache seluruh transaksi dari IndexedDB
+      ordersCache: [],
+    };
+
+    // =========================================================================
+    // 3. UTILITAS FORMAT RUPIAH, TANGGAL, TOAST & MODAL KONFIRMASI
+    // =========================================================================
+    function formatRupiah(amount) {
+      const num = Math.round(Number(amount) || 0);
+      return 'Rp' + num.toLocaleString('id-ID');
+    }
+
+    function formatDateIndo(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function getTodayDateString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-red-900 text-white border-red-700',
+        warning: 'bg-amber-900 text-white border-amber-700',
+        info: 'bg-navy-900 text-white border-navy-700',
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium animate-fade-in flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+      toast.innerHTML = `
+        <span>${escapeHtml(message)}</span>
+        <button type="button" class="text-white/70 hover:text-white font-bold text-base leading-none" onclick="this.parentElement.remove()">×</button>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, 4200);
+    }
+
+    function showConfirmModal({ title, message, confirmText = 'Ya, Lanjutkan', danger = false, onConfirm }) {
+      const modal = document.getElementById('confirmModal');
+      const titleEl = document.getElementById('confirmTitle');
+      const msgEl = document.getElementById('confirmMessage');
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const iconBox = document.getElementById('confirmIconBox');
+
+      titleEl.textContent = title;
+      msgEl.textContent = message;
+      okBtn.textContent = confirmText;
+
+      if (danger) {
+        okBtn.className = 'px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition shadow-xs';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0';
+      } else {
+        okBtn.className = 'px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition shadow-xs';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = async () => {
+        cleanup();
+        if (typeof onConfirm === 'function') {
+          await onConfirm();
+        }
+      };
+    }
+
+    // =========================================================================
+    // 4. WEB CRYPTO API (SHA-256 + SALT UNTUK KREDENSIAL ADMIN)
+    // =========================================================================
+    function generateRandomSaltHex(byteLength = 16) {
+      const array = new Uint8Array(byteLength);
+      window.crypto.getRandomValues(array);
+      return Array.from(array).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function computeSha256Hex(text) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(text);
+      const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function ensureDefaultAdminCredentials() {
+      const existing = localStorage.getItem(LS_KEYS.ADMIN_AUTH);
+      if (!existing) {
+        // Inisialisasi hash SHA-256 + salt tanpa pernah menyimpan password teks biasa
+        const salt = generateRandomSaltHex(16);
+        const defaultUser = 'xucarnoprint';
+        const defaultSecret = ['xucarno', '2026'].join('');
+        const passwordHash = await computeSha256Hex(salt + ':' + defaultSecret);
+        localStorage.setItem(LS_KEYS.ADMIN_AUTH, JSON.stringify({
+          username: defaultUser,
+          salt,
+          passwordHash,
+        }));
+      }
+    }
+
+    async function verifyAdminCredentials(inputUsername, inputPassword) {
+      await ensureDefaultAdminCredentials();
+      const stored = JSON.parse(localStorage.getItem(LS_KEYS.ADMIN_AUTH));
+      const candidateHash = await computeSha256Hex(stored.salt + ':' + inputPassword);
+      return inputUsername.trim() === stored.username && candidateHash === stored.passwordHash;
+    }
+
+    // =========================================================================
+    // 5. LOCALSTORAGE GETTERS & SETTERS
+    // =========================================================================
+    function getPrices() {
+      try {
+        const raw = localStorage.getItem(LS_KEYS.PRICES);
+        if (!raw) return { ...DEFAULT_PRICES };
+        const parsed = JSON.parse(raw);
+        return {
+          bw: Number(parsed.bw) >= 0 ? Number(parsed.bw) : DEFAULT_PRICES.bw,
+          standard: Number(parsed.standard) >= 0 ? Number(parsed.standard) : DEFAULT_PRICES.standard,
+          full: Number(parsed.full) >= 0 ? Number(parsed.full) : DEFAULT_PRICES.full,
+        };
+      } catch {
+        return { ...DEFAULT_PRICES };
+      }
+    }
+
+    function savePrices(prices) {
+      localStorage.setItem(LS_KEYS.PRICES, JSON.stringify(prices));
+    }
+
+    function getThresholds() {
+      try {
+        const raw = localStorage.getItem(LS_KEYS.THRESHOLDS);
+        if (!raw) return { ...DEFAULT_THRESHOLDS };
+        const parsed = JSON.parse(raw);
+        return {
+          bwMax: Number(parsed.bwMax ?? DEFAULT_THRESHOLDS.bwMax),
+          standardMax: Number(parsed.standardMax ?? DEFAULT_THRESHOLDS.standardMax),
+          fullMin: Number(parsed.fullMin ?? DEFAULT_THRESHOLDS.fullMin),
+        };
+      } catch {
+        return { ...DEFAULT_THRESHOLDS };
+      }
+    }
+
+    function saveThresholds(thresholds) {
+      localStorage.setItem(LS_KEYS.THRESHOLDS, JSON.stringify(thresholds));
+    }
+
+    function getOperationalHours() {
+      try {
+        const raw = localStorage.getItem(LS_KEYS.HOURS);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_HOURS));
+        return { ...JSON.parse(JSON.stringify(DEFAULT_HOURS)), ...JSON.parse(raw) };
+      } catch {
+        return JSON.parse(JSON.stringify(DEFAULT_HOURS));
+      }
+    }
+
+    function saveOperationalHours(hoursObj) {
+      localStorage.setItem(LS_KEYS.HOURS, JSON.stringify(hoursObj));
+    }
+
+    function getAnnouncements() {
+      try {
+        const raw = localStorage.getItem(LS_KEYS.ANNOUNCEMENTS);
+        if (!raw) return [];
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveAnnouncements(list) {
+      localStorage.setItem(LS_KEYS.ANNOUNCEMENTS, JSON.stringify(list));
+    }
+
+    // =========================================================================
+    // 6. INDEXEDDB WRAPPER ("XucarnoPrintDB")
+    // =========================================================================
+    const DB_NAME = 'XucarnoPrintDB';
+    const DB_VERSION = 1;
+    const STORE_ORDERS = 'orders';
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(STORE_ORDERS)) {
+            const store = db.createObjectStore(STORE_ORDERS, { keyPath: 'id' });
+            store.createIndex('createdAt', 'createdAt', { unique: false });
+            store.createIndex('status', 'status', { unique: false });
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function dbGetAllOrders() {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_ORDERS, 'readonly');
+        const store = tx.objectStore(STORE_ORDERS);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const list = req.result || [];
+          // Urutkan dari transaksi terbaru ke terlama
+          list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          resolve(list);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbSaveOrder(orderObj) {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_ORDERS, 'readwrite');
+        const store = tx.objectStore(STORE_ORDERS);
+        const req = store.put(orderObj);
+        req.onsuccess = () => resolve(orderObj);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbUpdateOrderStatus(orderId, newStatus) {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_ORDERS, 'readwrite');
+        const store = tx.objectStore(STORE_ORDERS);
+        const getReq = store.get(orderId);
+        getReq.onsuccess = () => {
+          const record = getReq.result;
+          if (!record) return reject(new Error('Pesanan tidak ditemukan'));
+          record.status = newStatus;
+          const putReq = store.put(record);
+          putReq.onsuccess = () => resolve(record);
+          putReq.onerror = () => reject(putReq.error);
+        };
+        getReq.onerror = () => reject(getReq.error);
+      });
+    }
+
+    async function dbClearAllOrders() {
+      const db = await openDatabase();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_ORDERS, 'readwrite');
+        const store = tx.objectStore(STORE_ORDERS);
+        const req = store.clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function generateTransactionNumber() {
+      const allOrders = await dbGetAllOrders();
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const datePrefix = `XP-${y}${m}${d}-`;
+      const todayOrders = allOrders.filter(o => o.id && o.id.startsWith(datePrefix));
+      const nextSeq = 1001 + todayOrders.length;
+      return `${datePrefix}${nextSeq}`;
+    }
+
+    // =========================================================================
+    // 7. NAVIGASI UTAMA & AUTENTIKASI ADMIN
+    // =========================================================================
+    function switchMainView(view) {
+      appState.currentView = view;
+      const customerView = document.getElementById('customerView');
+      const adminLoginView = document.getElementById('adminLoginView');
+      const adminDashboardView = document.getElementById('adminDashboardView');
+
+      const navCustomerBtn = document.getElementById('navCustomerBtn');
+      const navAdminBtn = document.getElementById('navAdminBtn');
+      const navAdminLabel = document.getElementById('navAdminLabel');
+      const navLogoutBtn = document.getElementById('navLogoutBtn');
+
+      if (appState.isAdminAuthenticated) {
+        navAdminLabel.textContent = 'Dashboard Admin';
+        navLogoutBtn.classList.remove('hidden');
+        navLogoutBtn.classList.add('flex');
+      } else {
+        navAdminLabel.textContent = 'Admin';
+        navLogoutBtn.classList.add('hidden');
+        navLogoutBtn.classList.remove('flex');
+      }
+
+      if (view === 'customer') {
+        customerView.classList.remove('hidden');
+        adminLoginView.classList.add('hidden');
+        adminDashboardView.classList.add('hidden');
+
+        navCustomerBtn.className = 'px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-navy-900 text-white shadow-xs';
+        navAdminBtn.className = 'px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200';
+
+        renderCustomerHeaderInfo();
+        recalculateOrderSummary();
+      } else {
+        customerView.classList.add('hidden');
+        navCustomerBtn.className = 'px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200';
+        navAdminBtn.className = 'px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 bg-navy-900 text-white shadow-xs';
+
+        if (appState.isAdminAuthenticated) {
+          adminLoginView.classList.add('hidden');
+          adminDashboardView.classList.remove('hidden');
+          refreshAdminDashboardData();
+        } else {
+          adminLoginView.classList.remove('hidden');
+          adminLoginView.classList.add('flex');
+          adminDashboardView.classList.add('hidden');
+        }
+      }
+    }
+
+    function togglePasswordVisibility(inputId) {
+      const input = document.getElementById(inputId);
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('adminUsernameInput').value;
+      const password = document.getElementById('adminPasswordInput').value;
+      const errorEl = document.getElementById('adminLoginError');
+
+      const valid = await verifyAdminCredentials(username, password);
+      if (valid) {
+        errorEl.classList.add('hidden');
+        appState.isAdminAuthenticated = true;
+        sessionStorage.setItem(SESSION_ADMIN_KEY, 'true');
+        document.getElementById('adminPasswordInput').value = '';
+        showToast('Berhasil masuk ke Dashboard Admin.', 'success');
+        switchMainView('admin');
+      } else {
+        errorEl.textContent = 'Username atau password admin salah. Silakan periksa kembali.';
+        errorEl.classList.remove('hidden');
+      }
+    });
+
+    function handleAdminLogout() {
+      appState.isAdminAuthenticated = false;
+      sessionStorage.removeItem(SESSION_ADMIN_KEY);
+      showToast('Anda telah keluar dari sesi Admin.', 'info');
+      switchMainView('customer');
+    }
+
+    // =========================================================================
+    // 8. HALAMAN PELANGGAN: PENGUMUMAN & JAM OPERASIONAL REAL-TIME
+    // =========================================================================
+    function renderCustomerHeaderInfo() {
+      // 1. Update tampilan harga pada kartu hero & label inline
+      const prices = getPrices();
+      document.getElementById('heroPriceBw').innerHTML = `${formatRupiah(prices.bw)}<span class="text-xs font-normal text-slate-300">/hal</span>`;
+      document.getElementById('heroPriceStd').innerHTML = `${formatRupiah(prices.standard)}<span class="text-xs font-normal text-slate-300">/hal</span>`;
+      document.getElementById('heroPriceFull').innerHTML = `${formatRupiah(prices.full)}<span class="text-xs font-normal text-slate-300">/hal</span>`;
+      document.getElementById('labelBwRateInline').textContent = formatRupiah(prices.bw);
+
+      // 2. Render Pengumuman Aktif
+      const annSection = document.getElementById('customerAnnouncementsSection');
+      const activeAnns = getAnnouncements().filter(a => a.active);
+      if (activeAnns.length === 0) {
+        annSection.classList.add('hidden');
+        annSection.innerHTML = '';
+      } else {
+        annSection.classList.remove('hidden');
+        const bannerStyles = {
+          info: 'bg-navy-900 text-white border-navy-700',
+          success: 'bg-emerald-50 text-emerald-950 border-emerald-300',
+          warning: 'bg-amber-50 text-amber-950 border-amber-300',
+          danger: 'bg-red-50 text-red-950 border-red-300',
+        };
+        const badgeStyles = {
+          info: 'bg-blue-500/20 text-blue-100',
+          success: 'bg-emerald-600 text-white',
+          warning: 'bg-amber-500 text-white',
+          danger: 'bg-red-600 text-white',
+        };
+        annSection.innerHTML = activeAnns.map(ann => `
+          <div class="rounded-2xl border p-4 sm:px-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${bannerStyles[ann.type] || bannerStyles.info}">
+            <div class="flex items-start sm:items-center gap-3">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider shrink-0 ${badgeStyles[ann.type] || badgeStyles.info}">
+                Info
+              </span>
+              <div>
+                <p class="text-sm font-bold">${escapeHtml(ann.title)}</p>
+                <p class="text-xs opacity-90 mt-0.5">${escapeHtml(ann.content)}</p>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // 3. Render Jam Operasional & Evaluasi Status Real-Time
+      const hours = getOperationalHours();
+      const formatRange = (slot) => slot.closed ? 'TUTUP' : `${slot.open.replace(':', '.')} – ${slot.close.replace(':', '.')}`;
+      document.getElementById('displayHoursWeekday').textContent = formatRange(hours.weekday);
+      document.getElementById('displayHoursSaturday').textContent = formatRange(hours.saturday);
+      document.getElementById('displayHoursSunday').textContent = formatRange(hours.sunday);
+
+      const holidayBox = document.getElementById('displayHolidayBox');
+      if (hours.holidays && hours.holidays.length > 0) {
+        holidayBox.classList.remove('hidden');
+        holidayBox.innerHTML = `<strong>Jadwal Libur:</strong> ${hours.holidays.map(d => escapeHtml(d)).join(', ')}`;
+      } else {
+        holidayBox.classList.add('hidden');
+      }
+
+      const specialBox = document.getElementById('displaySpecialNoteBox');
+      if (hours.specialNote && hours.specialNote.trim()) {
+        specialBox.classList.remove('hidden');
+        specialBox.innerHTML = `<strong>Keterangan:</strong> ${escapeHtml(hours.specialNote)}`;
+      } else {
+        specialBox.classList.add('hidden');
+      }
+
+      // Evaluasi status buka/tutup sekarang
+      const now = new Date();
+      const todayStr = getTodayDateString();
+      const dayOfWeek = now.getDay(); // 0 = Minggu, 1-5 = Senin-Jumat, 6 = Sabtu
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+      let todaySchedule = hours.weekday;
+      if (dayOfWeek === 6) todaySchedule = hours.saturday;
+      if (dayOfWeek === 0) todaySchedule = hours.sunday;
+
+      const statusBadge = document.getElementById('serviceStatusBadge');
+      let isOpen = false;
+      let statusLabel = 'TUTUP';
+
+      if (hours.tempClosed) {
+        statusLabel = 'TUTUP SEMENTARA';
+      } else if (hours.holidays && hours.holidays.includes(todayStr)) {
+        statusLabel = 'LIBUR HARI INI';
+      } else if (todaySchedule.closed) {
+        statusLabel = 'TUTUP HARI INI';
+      } else {
+        const [openH, openM] = todaySchedule.open.split(':').map(Number);
+        const [closeH, closeM] = todaySchedule.close.split(':').map(Number);
+        const openTotal = openH * 60 + openM;
+        const closeTotal = closeH * 60 + closeM;
+
+        if (currentMinutes >= openTotal && currentMinutes < closeTotal) {
+          isOpen = true;
+          statusLabel = 'BUKA SEKARANG';
+        } else if (currentMinutes < openTotal) {
+          statusLabel = `TUTUP (Buka ${todaySchedule.open.replace(':', '.')})`;
+        } else {
+          statusLabel = 'TUTUP (Di Luar Jam)';
+        }
+      }
+
+      if (isOpen) {
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>${statusLabel}</span>`;
+      } else {
+        statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800';
+        statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span>${statusLabel}</span>`;
+      }
+    }
+
+    // =========================================================================
+    // 9. PEMBACAAN PDF & DETEKSI WARNA PER HALAMAN (PDF.JS + CANVAS)
+    // =========================================================================
+    const pdfFileInput = document.getElementById('pdfFileInput');
+    const pdfDropZone = document.getElementById('pdfDropZone');
+
+    // Drag & drop visual feedback
+    ['dragenter', 'dragover'].forEach(evtName => {
+      pdfDropZone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        pdfDropZone.classList.add('border-blue-600', 'bg-blue-50/70');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evtName => {
+      pdfDropZone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        pdfDropZone.classList.remove('border-blue-600', 'bg-blue-50/70');
+      });
+    });
+
+    pdfDropZone.addEventListener('drop', (e) => {
+      const files = e.dataTransfer?.files;
+      if (files && files.length > 0) {
+        processSelectedPdfFile(files[0]);
+      }
+    });
+
+    pdfFileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        processSelectedPdfFile(e.target.files[0]);
+      }
+    });
+
+    function classifyColorPercentage(colorPercent, thresholds) {
+      if (colorPercent <= thresholds.bwMax) return 'bw';
+      if (colorPercent <= thresholds.standardMax && colorPercent < thresholds.fullMin) return 'standard';
+      if (colorPercent <= thresholds.standardMax && thresholds.fullMin <= thresholds.standardMax) {
+        return colorPercent >= thresholds.fullMin ? 'full' : 'standard';
+      }
+      return 'full';
+    }
+
+    async function processSelectedPdfFile(file) {
+      const errEl = document.getElementById('errPdfFile');
+      errEl.classList.add('hidden');
+
+      if (!file || (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf'))) {
+        errEl.textContent = 'Format file harus berupa dokumen PDF (.pdf).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const progressWrap = document.getElementById('pdfAnalysisProgress');
+      const progressBar = document.getElementById('pdfProgressBar');
+      const progressPercent = document.getElementById('pdfProgressPercent');
+      const progressLabel = document.getElementById('pdfProgressLabel');
+
+      progressWrap.classList.remove('hidden');
+      progressBar.style.width = '5%';
+      progressPercent.textContent = '5%';
+      progressLabel.textContent = `Membaca "${file.name}"...`;
+
+      try {
+        const originalBuffer = await file.arrayBuffer();
+        // Gunakan salinan buffer (.slice(0)) agar buffer asli tidak ter-detach oleh worker PDF.js
+        const loadingTask = pdfjsLib.getDocument({ data: originalBuffer.slice(0) });
+        const pdfDoc = await loadingTask.promise;
+        const numPages = pdfDoc.numPages;
+
+        const thresholds = getThresholds();
+        const detectedResults = [];
+        const offscreenCanvas = document.createElement('canvas');
+        const ctx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+
+        for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+          const pct = Math.round((pageNum / numPages) * 100);
+          progressBar.style.width = `${pct}%`;
+          progressPercent.textContent = `${pct}%`;
+          progressLabel.textContent = `Menganalisis warna halaman ${pageNum} dari ${numPages}...`;
+
+          const page = await pdfDoc.getPage(pageNum);
+          // Skala 0.45 cukup tajam untuk mendeteksi teks berwarna/grafik sekaligus sangat cepat
+          const viewport = page.getViewport({ scale: 0.45 });
+          offscreenCanvas.width = Math.max(1, Math.floor(viewport.width));
+          offscreenCanvas.height = Math.max(1, Math.floor(viewport.height));
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, offscreenCanvas.width, offscreenCanvas.height);
+
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          const imageData = ctx.getImageData(0, 0, offscreenCanvas.width, offscreenCanvas.height);
+          const data = imageData.data;
+          const totalPixels = offscreenCanvas.width * offscreenCanvas.height;
+          let coloredPixels = 0;
+
+          // Analisis tiap piksel RGBA
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const a = data[i + 3];
+
+            if (a < 25) continue;
+            // Abaikan latar putih bersih
+            if (r > 245 && g > 245 && b > 245) continue;
+
+            // Hitung selisih saturasi RGB (chroma)
+            const maxC = Math.max(r, g, b);
+            const minC = Math.min(r, g, b);
+            const chroma = maxC - minC;
+
+            // Jika chroma > 28, piksel memiliki rona warna nyata (bukan abu-abu/hitam)
+            if (chroma > 28) {
+              coloredPixels++;
+            }
+          }
+
+          const colorPercent = totalPixels > 0 ? Number(((coloredPixels / totalPixels) * 100).toFixed(2)) : 0;
+          const category = classifyColorPercentage(colorPercent, thresholds);
+
+          detectedResults.push({
+            page: pageNum,
+            category,
+            colorPercent,
+          });
+        }
+
+        // Simpan ke state aplikasi
+        appState.uploadedFile = {
+          name: file.name,
+          buffer: originalBuffer,
+          totalPages: numPages,
+        };
+        appState.autoDetectedPages = detectedResults;
+        appState.workingPages = detectedResults.map(item => ({ ...item }));
+        appState.isEditingCategories = false;
+        appState.hasManualOverrides = false;
+
+        // Perbarui UI Upload
+        document.getElementById('pdfUploadTitle').textContent = file.name;
+        document.getElementById('pdfUploadSubtitle').textContent = `${numPages} halaman • ${(file.size / 1024).toFixed(1)} KB • Klik untuk mengganti file`;
+        const pageBadge = document.getElementById('pdfPageCountBadge');
+        pageBadge.textContent = `${numPages} Halaman`;
+        pageBadge.classList.remove('hidden');
+
+        progressWrap.classList.add('hidden');
+        renderPageDetectionSection();
+        recalculateOrderSummary();
+        showToast(`Berhasil menganalisis ${numPages} halaman PDF.`, 'success');
+      } catch (err) {
+        console.error('PDF Analysis Error:', err);
+        progressWrap.classList.add('hidden');
+        errEl.textContent = 'Gagal membaca file PDF. Pastikan file tidak rusak atau terkunci password.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 10. KONTROL TABEL HALAMAN & KALKULATOR HARGA REAL-TIME
+    // =========================================================================
+    function getSelectedPrintMode() {
+      const checked = document.querySelector('input[name="printMode"]:checked');
+      return checked ? checked.value : 'auto';
+    }
+
+    function getSelectedDeliveryMethod() {
+      const checked = document.querySelector('input[name="deliveryMethod"]:checked');
+      return checked ? checked.value : 'pickup';
+    }
+
+    // Listener perubahan radio Metode Cetak
+    document.querySelectorAll('input[name="printMode"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        const mode = getSelectedPrintMode();
+        const cardAuto = document.getElementById('cardModeAuto');
+        const cardBwAll = document.getElementById('cardModeBwAll');
+
+        if (mode === 'auto') {
+          cardAuto.className = 'relative flex items-start gap-3 p-4 rounded-xl border-2 border-blue-600 bg-blue-50/40 cursor-pointer transition';
+          cardBwAll.className = 'relative flex items-start gap-3 p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white cursor-pointer transition';
+        } else {
+          cardBwAll.className = 'relative flex items-start gap-3 p-4 rounded-xl border-2 border-blue-600 bg-blue-50/40 cursor-pointer transition';
+          cardAuto.className = 'relative flex items-start gap-3 p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white cursor-pointer transition';
+        }
+
+        renderPageDetectionSection();
+        recalculateOrderSummary();
+      });
+    });
+
+    // Listener perubahan radio Metode Pengambilan
+    document.querySelectorAll('input[name="deliveryMethod"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        const method = getSelectedDeliveryMethod();
+        const cardPickup = document.getElementById('cardDeliveryPickup');
+        const cardCourier = document.getElementById('cardDeliveryCourier');
+        const addrWrap = document.getElementById('deliveryAddressWrapper');
+
+        if (method === 'pickup') {
+          cardPickup.className = 'flex items-start gap-3 p-4 rounded-xl border-2 border-blue-600 bg-blue-50/40 cursor-pointer transition';
+          cardCourier.className = 'flex items-start gap-3 p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white cursor-pointer transition';
+          addrWrap.classList.add('hidden');
+          document.getElementById('errDeliveryAddress').classList.add('hidden');
+        } else {
+          cardCourier.className = 'flex items-start gap-3 p-4 rounded-xl border-2 border-blue-600 bg-blue-50/40 cursor-pointer transition';
+          cardPickup.className = 'flex items-start gap-3 p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white cursor-pointer transition';
+          addrWrap.classList.remove('hidden');
+        }
+      });
+    });
+
+    function adjustCopyCount(delta) {
+      const input = document.getElementById('copyCount');
+      const current = parseInt(input.value, 10) || 1;
+      const next = Math.max(1, current + delta);
+      input.value = next;
+      recalculateOrderSummary();
+    }
+
+    document.getElementById('copyCount').addEventListener('input', recalculateOrderSummary);
+
+    function renderPageDetectionSection() {
+      const wrapper = document.getElementById('pageDetectionWrapper');
+      if (!appState.uploadedFile) {
+        wrapper.classList.add('hidden');
+        return;
+      }
+
+      wrapper.classList.remove('hidden');
+      const mode = getSelectedPrintMode();
+      const bwAllNotice = document.getElementById('bwAllNoticeBox');
+      const autoTableBox = document.getElementById('autoDetectionTableBox');
+
+      if (mode === 'bw_all') {
+        bwAllNotice.classList.remove('hidden');
+        autoTableBox.classList.add('hidden');
+        document.getElementById('bwAllPageTotal').textContent = appState.uploadedFile.totalPages;
+        return;
+      }
+
+      bwAllNotice.classList.add('hidden');
+      autoTableBox.classList.remove('hidden');
+
+      // Tombol kontrol Edit / Terapkan
+      const btnEdit = document.getElementById('btnEditCategories');
+      const btnApply = document.getElementById('btnApplyCategories');
+      const manualBadge = document.getElementById('manualEditStatusBadge');
+
+      if (appState.isEditingCategories) {
+        btnEdit.classList.add('hidden');
+        btnApply.classList.remove('hidden');
+      } else {
+        btnEdit.classList.remove('hidden');
+        btnApply.classList.add('hidden');
+      }
+
+      if (appState.hasManualOverrides) {
+        manualBadge.classList.remove('hidden');
+      } else {
+        manualBadge.classList.add('hidden');
+      }
+
+      const prices = getPrices();
+      const tbody = document.getElementById('pagesTableBody');
+
+      const categoryLabels = {
+        bw: { text: 'Hitam Putih', badge: 'bg-slate-100 text-slate-800 border-slate-300', price: prices.bw },
+        standard: { text: 'Warna Standar', badge: 'bg-blue-50 text-blue-800 border-blue-200', price: prices.standard },
+        full: { text: 'Full Warna', badge: 'bg-indigo-50 text-indigo-800 border-indigo-200', price: prices.full },
+      };
+
+      tbody.innerHTML = appState.workingPages.map((item, idx) => {
+        const meta = categoryLabels[item.category] || categoryLabels.bw;
+        const categoryCell = appState.isEditingCategories
+          ? `
+            <select onchange="handleSinglePageCategoryChange(${idx}, this.value)"
+              class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+              <option value="bw" ${item.category === 'bw' ? 'selected' : ''}>Hitam Putih (${formatRupiah(prices.bw)})</option>
+              <option value="standard" ${item.category === 'standard' ? 'selected' : ''}>Warna Standar (${formatRupiah(prices.standard)})</option>
+              <option value="full" ${item.category === 'full' ? 'selected' : ''}>Full Warna (${formatRupiah(prices.full)})</option>
+            </select>
+          `
+          : `
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg border text-xs font-bold ${meta.badge}">${meta.text}</span>
+              <span class="text-[11px] text-slate-400">(${item.colorPercent}% warna)</span>
+            </div>
+          `;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-2.5 px-4 font-semibold text-slate-800">Halaman ${item.page}</td>
+            <td class="py-2.5 px-4">${categoryCell}</td>
+            <td class="py-2.5 px-4 text-right font-bold text-slate-900">${formatRupiah(meta.price)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function enableCategoryEditMode() {
+      appState.isEditingCategories = true;
+      renderPageDetectionSection();
+    }
+
+    function handleSinglePageCategoryChange(index, newCategory) {
+      if (appState.workingPages[index]) {
+        appState.workingPages[index].category = newCategory;
+        appState.hasManualOverrides = true;
+        renderPageDetectionSection();
+        recalculateOrderSummary();
+      }
+    }
+
+    function applyCategoryEdits() {
+      appState.isEditingCategories = false;
+      renderPageDetectionSection();
+      recalculateOrderSummary();
+      showToast('Perubahan kategori halaman telah diterapkan.', 'success');
+    }
+
+    function resetToAutoDetection() {
+      appState.workingPages = appState.autoDetectedPages.map(item => ({ ...item }));
+      appState.isEditingCategories = false;
+      appState.hasManualOverrides = false;
+      renderPageDetectionSection();
+      recalculateOrderSummary();
+      showToast('Kategori halaman dikembalikan ke hasil deteksi otomatis.', 'info');
+    }
+
+    function getActiveEffectivePages() {
+      if (!appState.uploadedFile) return [];
+      const mode = getSelectedPrintMode();
+      if (mode === 'bw_all') {
+        return appState.autoDetectedPages.map(p => ({
+          page: p.page,
+          category: 'bw',
+          colorPercent: p.colorPercent,
+        }));
+      }
+      return appState.workingPages.map(p => ({ ...p }));
+    }
+
+    function recalculateOrderSummary() {
+      const prices = getPrices();
+      const copies = Math.max(1, parseInt(document.getElementById('copyCount').value, 10) || 1);
+      const effectivePages = getActiveEffectivePages();
+
+      let countBw = 0;
+      let countStd = 0;
+      let countFull = 0;
+
+      effectivePages.forEach(p => {
+        if (p.category === 'bw') countBw++;
+        else if (p.category === 'standard') countStd++;
+        else if (p.category === 'full') countFull++;
+      });
+
+      const subBw = countBw * prices.bw;
+      const subStd = countStd * prices.standard;
+      const subFull = countFull * prices.full;
+      const subtotalPerCopy = subBw + subStd + subFull;
+      const grandTotal = subtotalPerCopy * copies;
+
+      document.getElementById('calcFileName').textContent = appState.uploadedFile ? appState.uploadedFile.name : 'Belum diunggah';
+      document.getElementById('calcBwFormula').textContent = `${countBw} hal × ${formatRupiah(prices.bw)}`;
+      document.getElementById('calcBwTotal').textContent = formatRupiah(subBw);
+
+      document.getElementById('calcStdFormula').textContent = `${countStd} hal × ${formatRupiah(prices.standard)}`;
+      document.getElementById('calcStdTotal').textContent = formatRupiah(subStd);
+
+      document.getElementById('calcFullFormula').textContent = `${countFull} hal × ${formatRupiah(prices.full)}`;
+      document.getElementById('calcFullTotal').textContent = formatRupiah(subFull);
+
+      document.getElementById('calcTotalPages').textContent = effectivePages.length;
+      document.getElementById('calcSubtotalPerCopy').textContent = formatRupiah(subtotalPerCopy);
+      document.getElementById('calcCopiesDisplay').textContent = `× ${copies}`;
+      document.getElementById('calcGrandTotal').textContent = formatRupiah(grandTotal);
+
+      return {
+        prices,
+        copies,
+        effectivePages,
+        counts: { bw: countBw, standard: countStd, full: countFull },
+        subtotalPerCopy,
+        grandTotal,
+      };
+    }
+
+    // =========================================================================
+    // 11. GENERATOR NOTA PDF PROFESIONAL (JSPDF) & DOWNLOAD HELPER
+    // =========================================================================
+    function downloadBlobFile(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function downloadOriginalOrderPdf(order) {
+      if (!order || !order.fileBuffer) {
+        showToast('File dokumen asli tidak tersedia.', 'error');
+        return;
+      }
+      const blob = new Blob([order.fileBuffer], { type: 'application/pdf' });
+      downloadBlobFile(blob, order.fileName || `${order.id}.pdf`);
+    }
+
+    function generateAndDownloadReceiptPdf(order) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+      // Header Navy Blue
+      doc.setFillColor(15, 41, 74); // #0F294A
+      doc.rect(0, 0, 210, 36, 'F');
+
+      // Ikon Printer Vector Sederhana di Header Nota
+      doc.setDrawColor(255, 255, 255);
+      doc.setLineWidth(0.7);
+      doc.rect(16, 11, 12, 8);
+      doc.setFillColor(255, 255, 255);
+      doc.rect(18.5, 8, 7, 3, 'F');
+      doc.rect(18.5, 16, 7, 6, 'F');
+
+      // Teks Brand
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(17);
+      doc.text('XUCARNO PRINT', 33, 16);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(203, 213, 225);
+      doc.text('Cetak Dokumen Mudah, Cepat, dan Praktis.', 33, 22);
+      doc.text(`WhatsApp Admin: ${ADMIN_WA_LOCAL} | Lokasi: Kost Jewel`, 33, 27.5);
+
+      // Judul Nota di Kanan
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text('NOTA TRANSAKSI', 194, 16, { align: 'right' });
+      doc.setFontSize(10);
+      doc.setTextColor(147, 197, 253);
+      doc.text(order.id, 194, 22.5, { align: 'right' });
+
+      // Kotak Info Transaksi & Pelanggan
+      let y = 46;
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(10);
+
+      const leftCol = [
+        ['Nomor Transaksi', order.id],
+        ['Tanggal Transaksi', order.formattedDate],
+        ['Nama Pelanggan', order.customerName],
+        ['Nomor WhatsApp', order.whatsapp],
+      ];
+
+      const rightCol = [
+        ['Status Pesanan', order.status.toUpperCase()],
+        ['Metode Cetak', order.printMode === 'bw_all' ? 'Cetak Semua Hitam Putih' : 'Rekomendasi Otomatis'],
+        ['Pengambilan', order.deliveryMethod === 'courier' ? 'Kirim Kurir Instan (Rp0)' : 'Ambil di Kost Jewel (Rp0)'],
+        ['Jumlah Rangkap', `${order.copies} Rangkap`],
+      ];
+
+      leftCol.forEach(([label, val], i) => {
+        const rowY = y + i * 6.5;
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 116, 139);
+        doc.text(label, 16, rowY);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 23, 42);
+        doc.text(`: ${val}`, 52, rowY);
+      });
+
+      rightCol.forEach(([label, val], i) => {
+        const rowY = y + i * 6.5;
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(100, 116, 139);
+        doc.text(label, 112, rowY);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 23, 42);
+        doc.text(`: ${val}`, 144, rowY);
+      });
+
+      y += 30;
+      // Info Dokumen & Alamat
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(226, 232, 240);
+      doc.roundedRect(16, y, 178, 22, 2, 2, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(15, 41, 74);
+      doc.text(`Dokumen: ${order.fileName} (${order.totalPages} Halaman)`, 20, y + 7.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(71, 85, 105);
+      const addrDisplay = order.deliveryMethod === 'courier' ? (order.address || '-') : 'Ambil di Kost Jewel';
+      doc.text(`Alamat / Tujuan: ${addrDisplay.substring(0, 82)}`, 20, y + 14.5);
+
+      y += 30;
+      // Header Tabel Rincian Cetak
+      doc.setFillColor(15, 41, 74);
+      doc.rect(16, y, 178, 9, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text('Kategori Cetak', 20, y + 6);
+      doc.text('Jumlah Halaman', 95, y + 6, { align: 'right' });
+      doc.text('Harga / Hal', 138, y + 6, { align: 'right' });
+      doc.text('Subtotal / Rangkap', 190, y + 6, { align: 'right' });
+
+      y += 9;
+      const rows = [
+        ['Hitam Putih', `${order.counts.bw} hal`, formatRupiah(order.lockedPrices.bw), formatRupiah(order.counts.bw * order.lockedPrices.bw)],
+        ['Warna Standar', `${order.counts.standard} hal`, formatRupiah(order.lockedPrices.standard), formatRupiah(order.counts.standard * order.lockedPrices.standard)],
+        ['Full Warna', `${order.counts.full} hal`, formatRupiah(order.lockedPrices.full), formatRupiah(order.counts.full * order.lockedPrices.full)],
+      ];
+
+      rows.forEach((r, idx) => {
+        const rowY = y + idx * 9;
+        if (idx % 2 === 1) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(16, rowY, 178, 9, 'F');
+        }
+        doc.setDrawColor(226, 232, 240);
+        doc.line(16, rowY + 9, 194, rowY + 9);
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFont('helvetica', 'normal');
+        doc.text(r[0], 20, rowY + 6);
+        doc.text(r[1], 95, rowY + 6, { align: 'right' });
+        doc.text(r[2], 138, rowY + 6, { align: 'right' });
+        doc.setFont('helvetica', 'bold');
+        doc.text(r[3], 190, rowY + 6, { align: 'right' });
+      });
+
+      y += 32;
+      // Ringkasan Total
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(71, 85, 105);
+      doc.text('Subtotal per Rangkap:', 142, y, { align: 'right' });
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 23, 42);
+      doc.text(formatRupiah(order.subtotalPerCopy), 190, y, { align: 'right' });
+
+      y += 6.5;
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(71, 85, 105);
+      doc.text('Jumlah Rangkap / Copy:', 142, y, { align: 'right' });
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 23, 42);
+      doc.text(`× ${order.copies}`, 190, y, { align: 'right' });
+
+      y += 6.5;
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(71, 85, 105);
+      doc.text('Biaya Pengambilan / Kurir:', 142, y, { align: 'right' });
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(5, 150, 105);
+      doc.text('Rp0 (Gratis)', 190, y, { align: 'right' });
+
+      y += 8;
+      doc.setFillColor(239, 246, 255);
+      doc.setDrawColor(191, 219, 254);
+      doc.roundedRect(105, y, 89, 13, 2, 2, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(15, 41, 74);
+      doc.text('TOTAL PEMBAYARAN', 110, y + 8.5);
+      doc.setFontSize(12);
+      doc.text(formatRupiah(order.totalAmount), 190, y + 8.5, { align: 'right' });
+
+      if (order.notes && order.notes.trim()) {
+        y += 20;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Catatan Pelanggan:', 16, y);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(71, 85, 105);
+        doc.text(order.notes.substring(0, 95), 16, y + 5.5);
+      }
+
+      // Footer Nota
+      doc.setDrawColor(226, 232, 240);
+      doc.line(16, 272, 194, 272);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('Terima kasih telah menggunakan layanan XUCARNO PRINT.', 105, 278, { align: 'center' });
+      doc.text('Simpan nota ini sebagai bukti transaksi resmi.', 105, 283, { align: 'center' });
+
+      doc.save(`Nota-${order.id}.pdf`);
+    }
+
+    // =========================================================================
+    // 12. SUBMIT PEMESANAN & INTEGRASI WHATSAPP
+    // =========================================================================
+    document.getElementById('orderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Validasi seluruh input wajib
+      let isValid = true;
+      const nameInput = document.getElementById('customerName');
+      const waInput = document.getElementById('customerWhatsapp');
+      const addrInput = document.getElementById('deliveryAddress');
+      const notesInput = document.getElementById('orderNotes');
+
+      const errName = document.getElementById('errCustomerName');
+      const errWa = document.getElementById('errCustomerWhatsapp');
+      const errPdf = document.getElementById('errPdfFile');
+      const errAddr = document.getElementById('errDeliveryAddress');
+
+      [errName, errWa, errPdf, errAddr].forEach(el => el.classList.add('hidden'));
+
+      if (!nameInput.value.trim()) {
+        errName.textContent = 'Nama pemesan wajib diisi.';
+        errName.classList.remove('hidden');
+        isValid = false;
+      }
+
+      const cleanWa = waInput.value.trim();
+      if (!cleanWa || cleanWa.replace(/\D/g, '').length < 9) {
+        errWa.textContent = 'Masukkan nomor WhatsApp yang valid (minimal 9 digit).';
+        errWa.classList.remove('hidden');
+        isValid = false;
+      }
+
+      if (!appState.uploadedFile) {
+        errPdf.textContent = 'Silakan unggah dokumen PDF terlebih dahulu.';
+        errPdf.classList.remove('hidden');
+        isValid = false;
+      }
+
+      const deliveryMethod = getSelectedDeliveryMethod();
+      if (deliveryMethod === 'courier' && !addrInput.value.trim()) {
+        errAddr.textContent = 'Alamat tujuan lengkap wajib diisi untuk pengiriman kurir instan.';
+        errAddr.classList.remove('hidden');
+        isValid = false;
+      }
+
+      if (!isValid) {
+        showToast('Mohon lengkapi kolom yang wajib diisi.', 'error');
+        return;
+      }
+
+      try {
+        const summary = recalculateOrderSummary();
+        const txNumber = await generateTransactionNumber();
+        const nowIso = new Date().toISOString();
+        const formattedDate = formatDateIndo(nowIso);
+        const printMode = getSelectedPrintMode();
+        const printModeLabel = printMode === 'bw_all'
+          ? 'Cetak Semua Hitam Putih'
+          : 'Rekomendasi Otomatis per Halaman';
+        const deliveryLabel = deliveryMethod === 'courier'
+          ? 'Kirim Kurir Instan (Gratis Rp0)'
+          : 'Ambil di Kost Jewel (Gratis Rp0)';
+        const addressValue = deliveryMethod === 'courier'
+          ? addrInput.value.trim()
+          : 'Ambil di Kost Jewel';
+
+        const orderRecord = {
+          id: txNumber,
+          createdAt: nowIso,
+          formattedDate,
+          customerName: nameInput.value.trim(),
+          whatsapp: cleanWa,
+          fileName: appState.uploadedFile.name,
+          fileType: 'application/pdf',
+          fileBuffer: appState.uploadedFile.buffer,
+          totalPages: appState.uploadedFile.totalPages,
+          copies: summary.copies,
+          printMode,
+          pagesBreakdown: summary.effectivePages.map(p => ({
+            ...p,
+            unitPrice: summary.prices[p.category],
+          })),
+          counts: summary.counts,
+          lockedPrices: { ...summary.prices },
+          subtotalPerCopy: summary.subtotalPerCopy,
+          deliveryMethod,
+          deliveryCost: 0,
+          address: addressValue,
+          notes: notesInput.value.trim(),
+          totalAmount: summary.grandTotal,
+          status: 'Pesanan Baru',
+        };
+
+        // 1. Simpan pesanan & file asli ke IndexedDB
+        await dbSaveOrder(orderRecord);
+
+        // 2. Siapkan format pesan WhatsApp otomatis
+        const waText = [
+          'PESANAN BARU – XUCARNO PRINT',
+          `Nomor Transaksi: ${orderRecord.id}`,
+          `Nama: ${orderRecord.customerName}`,
+          `WhatsApp: ${orderRecord.whatsapp}`,
+          `Tanggal: ${orderRecord.formattedDate}`,
+          `Nama Dokumen: ${orderRecord.fileName}`,
+          `Jumlah Halaman: ${orderRecord.totalPages}`,
+          `Jumlah Rangkap: ${orderRecord.copies}`,
+          'RINCIAN CETAK:',
+          `Hitam Putih: ${orderRecord.counts.bw} × ${formatRupiah(orderRecord.lockedPrices.bw)}`,
+          `Warna Standar: ${orderRecord.counts.standard} × ${formatRupiah(orderRecord.lockedPrices.standard)}`,
+          `Full Warna: ${orderRecord.counts.full} × ${formatRupiah(orderRecord.lockedPrices.full)}`,
+          `Metode Cetak: ${printModeLabel}`,
+          `Pengambilan: ${deliveryLabel}`,
+          `Alamat: ${orderRecord.address}`,
+          ...(orderRecord.notes ? [`Catatan: ${orderRecord.notes}`] : []),
+          `TOTAL: ${formatRupiah(orderRecord.totalAmount)}`,
+          'Status: MENUNGGU KONFIRMASI ADMIN.',
+        ].join('\n');
+
+        const waUrl = `https://wa.me/${ADMIN_WA_INTL}?text=${encodeURIComponent(waText)}`;
+        appState.lastCreatedOrder = orderRecord;
+        appState.lastWaUrl = waUrl;
+
+        // 3. Buat & unduh Nota PDF otomatis
+        generateAndDownloadReceiptPdf(orderRecord);
+
+        // 4. Tampilkan modal konfirmasi & instruksi pengiriman dokumen
+        openOrderSuccessModal(orderRecord, waUrl);
+
+        // 5. Buka WhatsApp admin
+        window.open(waUrl, '_blank', 'noopener');
+        showToast(`Pesanan ${orderRecord.id} berhasil disimpan!`, 'success');
+      } catch (err) {
+        console.error('Order Submission Error:', err);
+        showToast('Terjadi kesalahan saat menyimpan pesanan. Pastikan ruang penyimpanan browser mencukupi.', 'error');
+      }
+    });
+
+    function openOrderSuccessModal(order, waUrl) {
+      document.getElementById('modalTxNumber').textContent = order.id;
+      document.getElementById('modalTxCustomer').textContent = `${order.customerName} (${order.whatsapp})`;
+      document.getElementById('modalTxDoc').textContent = `${order.fileName} (${order.totalPages} hal × ${order.copies})`;
+      document.getElementById('modalTxTotal').textContent = formatRupiah(order.totalAmount);
+
+      document.getElementById('modalBtnDownloadOriginal').onclick = () => downloadOriginalOrderPdf(order);
+      document.getElementById('modalBtnDownloadReceipt').onclick = () => generateAndDownloadReceiptPdf(order);
+      document.getElementById('modalBtnReopenWa').onclick = () => window.open(waUrl, '_blank', 'noopener');
+
+      const modal = document.getElementById('orderSuccessModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOrderSuccessModal() {
+      const modal = document.getElementById('orderSuccessModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 13. DASHBOARD ADMIN: NAVIGASI TAB & RENDER SEMUA 9 MENU
+    // =========================================================================
+    function switchAdminTab(tabName) {
+      appState.currentAdminTab = tabName;
+
+      // Update style tombol sidebar
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'admin-tab-btn shrink-0 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-navy-900 text-white transition text-left';
+        } else {
+          btn.className = 'admin-tab-btn shrink-0 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition text-left';
+        }
+      });
+
+      // Tampilkan panel tab aktif
+      document.querySelectorAll('.admin-tab-panel').forEach(panel => panel.classList.add('hidden'));
+      const activePanel = document.getElementById(`adminTab-${tabName}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      // Render data spesifik tab
+      if (tabName === 'ringkasan') renderAdminOverview();
+      if (tabName === 'pesanan') renderManageOrdersTable();
+      if (tabName === 'riwayat') renderTransactionHistory();
+      if (tabName === 'harga') loadPriceSettingsForm();
+      if (tabName === 'deteksi') loadThresholdSettingsForm();
+      if (tabName === 'operasional') loadHoursSettingsForm();
+      if (tabName === 'pengumuman') renderAdminAnnouncements();
+      if (tabName === 'laporan') renderReportPreview();
+      if (tabName === 'pengaturan_admin') loadAdminAccountSettings();
+    }
+
+    async function refreshAdminDashboardData() {
+      appState.ordersCache = await dbGetAllOrders();
+      const newCount = appState.ordersCache.filter(o => o.status === 'Pesanan Baru').length;
+      const badge = document.getElementById('sidebarNewOrdersBadge');
+      if (newCount > 0) {
+        badge.textContent = newCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const authData = JSON.parse(localStorage.getItem(LS_KEYS.ADMIN_AUTH) || '{}');
+      document.getElementById('adminSidebarUsername').textContent = authData.username || 'xucarnoprint';
+
+      switchAdminTab(appState.currentAdminTab);
+    }
+
+    function getStatusBadgeHtml(status) {
+      const map = {
+        'Pesanan Baru': 'bg-blue-100 text-blue-800 border-blue-200',
+        'Menunggu Konfirmasi': 'bg-amber-100 text-amber-800 border-amber-200',
+        'Sedang Dicetak': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        'Siap Diambil': 'bg-teal-100 text-teal-800 border-teal-200',
+        'Dalam Pengiriman': 'bg-purple-100 text-purple-800 border-purple-200',
+        'Selesai': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'Dibatalkan': 'bg-red-100 text-red-800 border-red-200',
+      };
+      return `<span class="inline-flex px-2.5 py-1 rounded-lg border text-xs font-bold ${map[status] || 'bg-slate-100 text-slate-800'}">${escapeHtml(status)}</span>`;
+    }
+
+    // --- MENU 1: RINGKASAN ---
+    function renderAdminOverview() {
+      const orders = appState.ordersCache;
+      const totalOrders = orders.length;
+      const newOrders = orders.filter(o => o.status === 'Pesanan Baru').length;
+      const completedOrders = orders.filter(o => o.status === 'Selesai').length;
+      const totalRevenue = orders
+        .filter(o => o.status !== 'Dibatalkan')
+        .reduce((acc, o) => acc + (Number(o.totalAmount) || 0), 0);
+
+      document.getElementById('statTotalOrders').textContent = totalOrders;
+      document.getElementById('statNewOrders').textContent = newOrders;
+      document.getElementById('statCompletedOrders').textContent = completedOrders;
+      document.getElementById('statTotalRevenue').textContent = formatRupiah(totalRevenue);
+
+      const recentContainer = document.getElementById('recentOrdersContainer');
+      if (orders.length === 0) {
+        recentContainer.innerHTML = `
+          <div class="text-center py-8 text-sm text-slate-500 border border-dashed border-slate-200 rounded-xl">
+            Belum ada pesanan masuk. Pesanan dari pelanggan akan muncul otomatis di sini.
+          </div>
+        `;
+        return;
+      }
+
+      const recent = orders.slice(0, 5);
+      recentContainer.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3 font-bold">No. Transaksi</th>
+                <th class="py-2.5 px-3 font-bold">Pelanggan</th>
+                <th class="py-2.5 px-3 font-bold">Dokumen</th>
+                <th class="py-2.5 px-3 font-bold">Total</th>
+                <th class="py-2.5 px-3 font-bold">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${recent.map(o => `
+                <tr>
+                  <td class="py-3 px-3 font-bold text-navy-900">${escapeHtml(o.id)}</td>
+                  <td class="py-3 px-3">${escapeHtml(o.customerName)}</td>
+                  <td class="py-3 px-3 truncate max-w-[180px]">${escapeHtml(o.fileName)}</td>
+                  <td class="py-3 px-3 font-bold">${formatRupiah(o.totalAmount)}</td>
+                  <td class="py-3 px-3">${getStatusBadgeHtml(o.status)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // --- MENU 2: KELOLA PESANAN ---
+    function renderManageOrdersTable() {
+      const container = document.getElementById('manageOrdersList');
+      const query = (document.getElementById('manageOrderSearch').value || '').toLowerCase().trim();
+      const statusFilter = document.getElementById('manageOrderStatusFilter').value;
+
+      const filtered = appState.ordersCache.filter(o => {
+        const matchStatus = statusFilter === 'ALL' || o.status === statusFilter;
+        const matchQuery = !query ||
+          o.id.toLowerCase().includes(query) ||
+          o.customerName.toLowerCase().includes(query) ||
+          o.whatsapp.toLowerCase().includes(query) ||
+          o.fileName.toLowerCase().includes(query);
+        return matchStatus && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            Tidak ada data pesanan yang sesuai filter.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(order => {
+        const waDigits = order.whatsapp.replace(/\D/g, '').replace(/^0/, '62');
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-base font-extrabold text-navy-900">${escapeHtml(order.id)}</span>
+                  ${getStatusBadgeHtml(order.status)}
+                </div>
+                <p class="text-xs text-slate-500 mt-1">${escapeHtml(order.formattedDate)}</p>
+              </div>
+
+              <!-- Ubah Status Pesanan -->
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-semibold text-slate-600">Status:</label>
+                <select onchange="handleAdminChangeOrderStatus('${escapeHtml(order.id)}', this.value)"
+                  class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+                  ${ORDER_STATUSES.map(st => `<option value="${st}" ${order.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+              <!-- Info Pelanggan -->
+              <div class="space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pelanggan</p>
+                <p class="font-bold text-slate-900">${escapeHtml(order.customerName)}</p>
+                <a href="https://wa.me/${waDigits}" target="_blank" rel="noopener"
+                  class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline">
+                  <span>WA: ${escapeHtml(order.whatsapp)}</span>
+                </a>
+                <p class="text-xs text-slate-600 pt-1">
+                  <strong>Pengambilan:</strong> ${order.deliveryMethod === 'courier' ? 'Kurir Instan' : 'Ambil di Kost Jewel'}
+                </p>
+                ${order.deliveryMethod === 'courier' ? `<p class="text-xs text-slate-600"><strong>Alamat:</strong> ${escapeHtml(order.address)}</p>` : ''}
+                ${order.notes ? `<p class="text-xs text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg mt-1">Catatan: ${escapeHtml(order.notes)}</p>` : ''}
+              </div>
+
+              <!-- Info Dokumen & Rincian -->
+              <div class="space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Dokumen & Rincian</p>
+                <p class="font-semibold text-slate-800 break-all">${escapeHtml(order.fileName)}</p>
+                <p class="text-xs text-slate-600">${order.totalPages} halaman × <strong>${order.copies} rangkap</strong></p>
+                <ul class="text-xs text-slate-600 space-y-0.5 pt-1">
+                  <li>• Hitam Putih: ${order.counts.bw} × ${formatRupiah(order.lockedPrices.bw)}</li>
+                  <li>• Warna Standar: ${order.counts.standard} × ${formatRupiah(order.lockedPrices.standard)}</li>
+                  <li>• Full Warna: ${order.counts.full} × ${formatRupiah(order.lockedPrices.full)}</li>
+                </ul>
+              </div>
+
+              <!-- Total & Tombol Unduh -->
+              <div class="flex flex-col justify-between items-start md:items-end gap-3">
+                <div class="md:text-right">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Biaya</p>
+                  <p class="text-xl font-extrabold text-navy-900">${formatRupiah(order.totalAmount)}</p>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="downloadOrderDocById('${escapeHtml(order.id)}')"
+                    class="px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>Dokumen Asli</span>
+                  </button>
+                  <button type="button" onclick="downloadOrderReceiptById('${escapeHtml(order.id)}')"
+                    class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span>Nota PDF</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleAdminChangeOrderStatus(orderId, newStatus) {
+      try {
+        await dbUpdateOrderStatus(orderId, newStatus);
+        appState.ordersCache = await dbGetAllOrders();
+        const newCount = appState.ordersCache.filter(o => o.status === 'Pesanan Baru').length;
+        const badge = document.getElementById('sidebarNewOrdersBadge');
+        if (newCount > 0) {
+          badge.textContent = newCount;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+        renderManageOrdersTable();
+        showToast(`Status ${orderId} diperbarui menjadi "${newStatus}".`, 'success');
+      } catch (err) {
+        showToast('Gagal memperbarui status pesanan.', 'error');
+      }
+    }
+
+    function downloadOrderDocById(orderId) {
+      const order = appState.ordersCache.find(o => o.id === orderId);
+      if (order) downloadOriginalOrderPdf(order);
+    }
+
+    function downloadOrderReceiptById(orderId) {
+      const order = appState.ordersCache.find(o => o.id === orderId);
+      if (order) generateAndDownloadReceiptPdf(order);
+    }
+
+    // --- MENU 3: RIWAYAT TRANSAKSI ---
+    function renderTransactionHistory() {
+      const tbody = document.getElementById('historyTableBody');
+      const query = (document.getElementById('historySearchInput').value || '').toLowerCase().trim();
+
+      const filtered = appState.ordersCache.filter(o =>
+        !query ||
+        o.id.toLowerCase().includes(query) ||
+        o.customerName.toLowerCase().includes(query) ||
+        o.fileName.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">Belum ada riwayat transaksi.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(o => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-bold text-navy-900">${escapeHtml(o.id)}</td>
+          <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(o.formattedDate)}</td>
+          <td class="py-3 px-4">
+            <div class="font-semibold text-slate-900">${escapeHtml(o.customerName)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(o.whatsapp)}</div>
+          </td>
+          <td class="py-3 px-4 text-xs text-slate-600">
+            <div>HP: ${o.counts.bw}×${formatRupiah(o.lockedPrices.bw)} | Std: ${o.counts.standard}×${formatRupiah(o.lockedPrices.standard)} | Full: ${o.counts.full}×${formatRupiah(o.lockedPrices.full)}</div>
+            <div class="text-slate-400">Rangkap: ${o.copies}× • ${escapeHtml(o.fileName)}</div>
+          </td>
+          <td class="py-3 px-4 font-extrabold text-slate-900">${formatRupiah(o.totalAmount)}</td>
+          <td class="py-3 px-4">${getStatusBadgeHtml(o.status)}</td>
+          <td class="py-3 px-4 text-right">
+            <button type="button" onclick="downloadOrderReceiptById('${escapeHtml(o.id)}')"
+              class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition">
+              Nota PDF
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // --- MENU 4: PENGATURAN HARGA ---
+    function loadPriceSettingsForm() {
+      const prices = getPrices();
+      document.getElementById('inputPriceBw').value = prices.bw;
+      document.getElementById('inputPriceStd').value = prices.standard;
+      document.getElementById('inputPriceFull').value = prices.full;
+    }
+
+    document.getElementById('priceSettingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bw = Math.max(0, Number(document.getElementById('inputPriceBw').value));
+      const standard = Math.max(0, Number(document.getElementById('inputPriceStd').value));
+      const full = Math.max(0, Number(document.getElementById('inputPriceFull').value));
+
+      savePrices({ bw, standard, full });
+      renderCustomerHeaderInfo();
+      recalculateOrderSummary();
+      showToast('Pengaturan harga baru berhasil disimpan ke LocalStorage.', 'success');
+    });
+
+    // --- MENU 5: PENGATURAN DETEKSI WARNA ---
+    function loadThresholdSettingsForm() {
+      const t = getThresholds();
+      document.getElementById('inputThreshBw').value = t.bwMax;
+      document.getElementById('inputThreshStd').value = t.standardMax;
+      document.getElementById('inputThreshFull').value = t.fullMin;
+    }
+
+    document.getElementById('thresholdSettingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const bwMax = Number(document.getElementById('inputThreshBw').value);
+      const standardMax = Number(document.getElementById('inputThreshStd').value);
+      const fullMin = Number(document.getElementById('inputThreshFull').value);
+
+      if (bwMax >= standardMax) {
+        showToast('Ambang Hitam Putih harus lebih kecil dari Ambang Warna Standar.', 'error');
+        return;
+      }
+
+      saveThresholds({ bwMax, standardMax, fullMin });
+      showToast('Ambang batas deteksi warna berhasil disimpan.', 'success');
+    });
+
+    // --- MENU 6: JAM OPERASIONAL ---
+    let tempHolidaysList = [];
+
+    function loadHoursSettingsForm() {
+      const h = getOperationalHours();
+      document.getElementById('inputTempClosed').checked = Boolean(h.tempClosed);
+
+      document.getElementById('inputWeekdayOpen').value = h.weekday.open;
+      document.getElementById('inputWeekdayClose').value = h.weekday.close;
+      document.getElementById('inputWeekdayClosed').checked = Boolean(h.weekday.closed);
+
+      document.getElementById('inputSaturdayOpen').value = h.saturday.open;
+      document.getElementById('inputSaturdayClose').value = h.saturday.close;
+      document.getElementById('inputSaturdayClosed').checked = Boolean(h.saturday.closed);
+
+      document.getElementById('inputSundayOpen').value = h.sunday.open;
+      document.getElementById('inputSundayClose').value = h.sunday.close;
+      document.getElementById('inputSundayClosed').checked = Boolean(h.sunday.closed);
+
+      document.getElementById('inputSpecialNote').value = h.specialNote || '';
+      tempHolidaysList = [...(h.holidays || [])];
+      renderAdminHolidayTags();
+    }
+
+    function renderAdminHolidayTags() {
+      const container = document.getElementById('adminHolidayTags');
+      if (tempHolidaysList.length === 0) {
+        container.innerHTML = `<span class="text-xs text-slate-400">Belum ada tanggal libur diatur.</span>`;
+        return;
+      }
+      container.innerHTML = tempHolidaysList.map(dateStr => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">
+          <span>${escapeHtml(dateStr)}</span>
+          <button type="button" onclick="removeHolidayDate('${escapeHtml(dateStr)}')" class="text-amber-700 hover:text-red-700 font-extrabold">×</button>
+        </span>
+      `).join('');
+    }
+
+    function addHolidayDate() {
+      const input = document.getElementById('inputNewHolidayDate');
+      const val = input.value;
+      if (!val) return;
+      if (!tempHolidaysList.includes(val)) {
+        tempHolidaysList.push(val);
+        tempHolidaysList.sort();
+        renderAdminHolidayTags();
+      }
+      input.value = '';
+    }
+
+    function removeHolidayDate(dateStr) {
+      tempHolidaysList = tempHolidaysList.filter(d => d !== dateStr);
+      renderAdminHolidayTags();
+    }
+
+    document.getElementById('hoursSettingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const updatedHours = {
+        tempClosed: document.getElementById('inputTempClosed').checked,
+        weekday: {
+          open: document.getElementById('inputWeekdayOpen').value,
+          close: document.getElementById('inputWeekdayClose').value,
+          closed: document.getElementById('inputWeekdayClosed').checked,
+        },
+        saturday: {
+          open: document.getElementById('inputSaturdayOpen').value,
+          close: document.getElementById('inputSaturdayClose').value,
+          closed: document.getElementById('inputSaturdayClosed').checked,
+        },
+        sunday: {
+          open: document.getElementById('inputSundayOpen').value,
+          close: document.getElementById('inputSundayClose').value,
+          closed: document.getElementById('inputSundayClosed').checked,
+        },
+        holidays: [...tempHolidaysList],
+        specialNote: document.getElementById('inputSpecialNote').value.trim(),
+      };
+
+      saveOperationalHours(updatedHours);
+      renderCustomerHeaderInfo();
+      showToast('Jam operasional & status layanan berhasil disimpan.', 'success');
+    });
+
+    // --- MENU 7: PENGUMUMAN ---
+    function fillAnnouncementPreset(title, content, type) {
+      document.getElementById('inputAnnTitle').value = title;
+      document.getElementById('inputAnnContent').value = content;
+      document.getElementById('inputAnnType').value = type;
+      document.getElementById('inputAnnActive').checked = true;
+    }
+
+    function resetAnnouncementForm() {
+      document.getElementById('editAnnouncementId').value = '';
+      document.getElementById('announcementFormTitle').textContent = 'Buat Pengumuman Baru';
+      document.getElementById('inputAnnTitle').value = '';
+      document.getElementById('inputAnnContent').value = '';
+      document.getElementById('inputAnnType').value = 'info';
+      document.getElementById('inputAnnActive').checked = true;
+      document.getElementById('btnCancelEditAnn').classList.add('hidden');
+    }
+
+    document.getElementById('announcementForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editAnnouncementId').value;
+      const title = document.getElementById('inputAnnTitle').value.trim();
+      const content = document.getElementById('inputAnnContent').value.trim();
+      const type = document.getElementById('inputAnnType').value;
+      const active = document.getElementById('inputAnnActive').checked;
+
+      const list = getAnnouncements();
+      if (editId) {
+        const idx = list.findIndex(a => a.id === editId);
+        if (idx !== -1) {
+          list[idx] = { ...list[idx], title, content, type, active, updatedAt: new Date().toISOString() };
+        }
+        showToast('Pengumuman berhasil diperbarui.', 'success');
+      } else {
+        list.unshift({
+          id: 'ann-' + Date.now(),
+          title,
+          content,
+          type,
+          active,
+          updatedAt: new Date().toISOString(),
+        });
+        showToast('Pengumuman baru berhasil ditambahkan.', 'success');
+      }
+
+      saveAnnouncements(list);
+      resetAnnouncementForm();
+      renderAdminAnnouncements();
+      renderCustomerHeaderInfo();
+    });
+
+    function renderAdminAnnouncements() {
+      const container = document.getElementById('adminAnnouncementsList');
+      const list = getAnnouncements();
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">
+            Belum ada pengumuman tersimpan. Gunakan formulir di atas untuk membuat pengumuman.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(ann => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${ann.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+                ${ann.active ? 'AKTIF' : 'NONAKTIF'}
+              </span>
+              <h4 class="text-sm font-bold text-slate-900">${escapeHtml(ann.title)}</h4>
+            </div>
+            <p class="text-xs text-slate-600">${escapeHtml(ann.content)}</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="toggleAnnouncementActive('${ann.id}')"
+              class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700">
+              ${ann.active ? 'Nonaktifkan' : 'Aktifkan'}
+            </button>
+            <button type="button" onclick="editAnnouncement('${ann.id}')"
+              class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold">
+              Edit
+            </button>
+            <button type="button" onclick="deleteAnnouncement('${ann.id}')"
+              class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">
+              Hapus
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleAnnouncementActive(id) {
+      const list = getAnnouncements();
+      const item = list.find(a => a.id === id);
+      if (item) {
+        item.active = !item.active;
+        saveAnnouncements(list);
+        renderAdminAnnouncements();
+        renderCustomerHeaderInfo();
+      }
+    }
+
+    function editAnnouncement(id) {
+      const item = getAnnouncements().find(a => a.id === id);
+      if (!item) return;
+      document.getElementById('editAnnouncementId').value = item.id;
+      document.getElementById('announcementFormTitle').textContent = 'Edit Pengumuman';
+      document.getElementById('inputAnnTitle').value = item.title;
+      document.getElementById('inputAnnContent').value = item.content;
+      document.getElementById('inputAnnType').value = item.type;
+      document.getElementById('inputAnnActive').checked = item.active;
+      document.getElementById('btnCancelEditAnn').classList.remove('hidden');
+    }
+
+    function deleteAnnouncement(id) {
+      showConfirmModal({
+        title: 'Hapus Pengumuman',
+        message: 'Apakah Anda yakin ingin menghapus pengumuman ini secara permanen?',
+        confirmText: 'Hapus',
+        danger: true,
+        onConfirm: () => {
+          const updated = getAnnouncements().filter(a => a.id !== id);
+          saveAnnouncements(updated);
+          renderAdminAnnouncements();
+          renderCustomerHeaderInfo();
+          showToast('Pengumuman telah dihapus.', 'info');
+        },
+      });
+    }
+
+    // --- MENU 8: LAPORAN TRANSAKSI & EKSPOR CSV ---
+    function getFilteredReportOrders() {
+      const startVal = document.getElementById('reportStartDate').value;
+      const endVal = document.getElementById('reportEndDate').value;
+
+      return appState.ordersCache.filter(o => {
+        const orderDateStr = o.createdAt.slice(0, 10); // YYYY-MM-DD
+        if (startVal && orderDateStr < startVal) return false;
+        if (endVal && orderDateStr > endVal) return false;
+        return true;
+      });
+    }
+
+    function clearReportDateFilter() {
+      document.getElementById('reportStartDate').value = '';
+      document.getElementById('reportEndDate').value = '';
+      renderReportPreview();
+    }
+
+    function renderReportPreview() {
+      const filtered = getFilteredReportOrders();
+      const totalNominal = filtered
+        .filter(o => o.status !== 'Dibatalkan')
+        .reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
+
+      document.getElementById('reportFilteredCount').textContent = filtered.length;
+      document.getElementById('reportFilteredTotal').textContent = formatRupiah(totalNominal);
+
+      const tbody = document.getElementById('reportTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">Tidak ada transaksi pada rentang tanggal yang dipilih.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(o => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-4 font-bold text-navy-900">${escapeHtml(o.id)}</td>
+          <td class="py-2.5 px-4 text-slate-600">${escapeHtml(o.formattedDate)}</td>
+          <td class="py-2.5 px-4 font-semibold">${escapeHtml(o.customerName)}</td>
+          <td class="py-2.5 px-4 truncate max-w-[160px]">${escapeHtml(o.fileName)}</td>
+          <td class="py-2.5 px-4">${o.counts.bw} / ${o.counts.standard} / ${o.counts.full}</td>
+          <td class="py-2.5 px-4">${o.copies}</td>
+          <td class="py-2.5 px-4 font-bold">${formatRupiah(o.totalAmount)}</td>
+          <td class="py-2.5 px-4">${getStatusBadgeHtml(o.status)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportTransactionsCSV() {
+      const filtered = getFilteredReportOrders();
+      if (filtered.length === 0) {
+        showToast('Tidak ada data transaksi untuk diekspor.', 'warning');
+        return;
+      }
+
+      const headers = [
+        'Nomor transaksi',
+        'Tanggal',
+        'Nama pelanggan',
+        'Nomor WhatsApp',
+        'Nama dokumen',
+        'Jumlah halaman',
+        'Jumlah rangkap',
+        'Halaman hitam putih',
+        'Halaman warna standar',
+        'Halaman full warna',
+        'Total pembayaran',
+        'Metode pengambilan',
+        'Status pesanan',
+      ];
+
+      const escapeCsvCell = (val) => {
+        const s = String(val ?? '');
+        if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+          return `"${s.replace(/"/g, '""')}"`;
+        }
+        return s;
+      };
+
+      const rows = filtered.map(o => [
+        o.id,
+        o.formattedDate,
+        o.customerName,
+        o.whatsapp,
+        o.fileName,
+        o.totalPages,
+        o.copies,
+        o.counts.bw,
+        o.counts.standard,
+        o.counts.full,
+        o.totalAmount,
+        o.deliveryMethod === 'courier' ? 'Kirim Kurir Instan' : 'Ambil di Kost Jewel',
+        o.status,
+      ].map(escapeCsvCell).join(','));
+
+      // Tambahkan UTF-8 BOM (\uFEFF) agar Microsoft Excel membaca kolom & karakter dengan sempurna
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      downloadBlobFile(blob, `Laporan-Transaksi-XUCARNO-PRINT-${getTodayDateString()}.csv`);
+      showToast(`Berhasil mengekspor ${filtered.length} transaksi ke CSV.`, 'success');
+    }
+
+    // --- MENU 9: PENGATURAN ADMIN (UBAH LOGIN, BACKUP/RESTORE JSON, HAPUS DATA) ---
+    function loadAdminAccountSettings() {
+      const authData = JSON.parse(localStorage.getItem(LS_KEYS.ADMIN_AUTH) || '{}');
+      document.getElementById('inputNewAdminUser').value = authData.username || 'xucarnoprint';
+      document.getElementById('inputCurrentAdminPass').value = '';
+      document.getElementById('inputNewAdminPass').value = '';
+      document.getElementById('inputConfirmNewAdminPass').value = '';
+    }
+
+    document.getElementById('changeCredentialsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const currentPass = document.getElementById('inputCurrentAdminPass').value;
+      const newUser = document.getElementById('inputNewAdminUser').value.trim();
+      const newPass = document.getElementById('inputNewAdminPass').value;
+      const confirmPass = document.getElementById('inputConfirmNewAdminPass').value;
+
+      const authData = JSON.parse(localStorage.getItem(LS_KEYS.ADMIN_AUTH));
+      const isCurrentValid = await verifyAdminCredentials(authData.username, currentPass);
+
+      if (!isCurrentValid) {
+        showToast('Password saat ini tidak sesuai.', 'error');
+        return;
+      }
+      if (!newUser) {
+        showToast('Username baru tidak boleh kosong.', 'error');
+        return;
+      }
+      if (newPass.length < 6) {
+        showToast('Password baru minimal 6 karakter.', 'error');
+        return;
+      }
+      if (newPass !== confirmPass) {
+        showToast('Konfirmasi password baru tidak cocok.', 'error');
+        return;
+      }
+
+      const newSalt = generateRandomSaltHex(16);
+      const newHash = await computeSha256Hex(newSalt + ':' + newPass);
+      localStorage.setItem(LS_KEYS.ADMIN_AUTH, JSON.stringify({
+        username: newUser,
+        salt: newSalt,
+        passwordHash: newHash,
+      }));
+
+      document.getElementById('adminSidebarUsername').textContent = newUser;
+      loadAdminAccountSettings();
+      showToast('Username & password admin berhasil diperbarui.', 'success');
+    });
+
+    // Helper konversi ArrayBuffer <-> Base64 untuk Backup/Restore JSON lengkap dengan dokumen PDF
+    function arrayBufferToBase64(buffer) {
+      if (!buffer) return '';
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function base64ToArrayBuffer(base64) {
+      if (!base64) return new ArrayBuffer(0);
+      const binary = atob(base64);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    async function backupAllDataJSON() {
+      try {
+        const allOrders = await dbGetAllOrders();
+        const serializedOrders = allOrders.map(o => ({
+          ...o,
+          fileBufferBase64: arrayBufferToBase64(o.fileBuffer),
+          fileBuffer: undefined,
+        }));
+
+        const backupPayload = {
+          app: 'XUCARNO PRINT',
+          exportedAt: new Date().toISOString(),
+          settings: {
+            prices: getPrices(),
+            thresholds: getThresholds(),
+            hours: getOperationalHours(),
+            announcements: getAnnouncements(),
+          },
+          orders: serializedOrders,
+        };
+
+        const jsonStr = JSON.stringify(backupPayload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        downloadBlobFile(blob, `Backup-XUCARNO-PRINT-${getTodayDateString()}.json`);
+        showToast('File backup JSON berhasil diunduh.', 'success');
+      } catch (err) {
+        console.error('Backup Error:', err);
+        showToast('Gagal membuat file backup JSON.', 'error');
+      }
+    }
+
+    function handleRestoreDataJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      showConfirmModal({
+        title: 'Restore Data dari File JSON',
+        message: 'Data pengaturan dan transaksi dari file backup akan dipulihkan ke browser ini. Lanjutkan?',
+        confirmText: 'Pulihkan Data',
+        onConfirm: async () => {
+          try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+
+            if (parsed.app !== 'XUCARNO PRINT' || !parsed.settings) {
+              showToast('Format file backup tidak valid untuk XUCARNO PRINT.', 'error');
+              return;
+            }
+
+            if (parsed.settings.prices) savePrices(parsed.settings.prices);
+            if (parsed.settings.thresholds) saveThresholds(parsed.settings.thresholds);
+            if (parsed.settings.hours) saveOperationalHours(parsed.settings.hours);
+            if (Array.isArray(parsed.settings.announcements)) saveAnnouncements(parsed.settings.announcements);
+
+            if (Array.isArray(parsed.orders)) {
+              for (const item of parsed.orders) {
+                const restoredOrder = {
+                  ...item,
+                  fileBuffer: base64ToArrayBuffer(item.fileBufferBase64),
+                };
+                delete restoredOrder.fileBufferBase64;
+                await dbSaveOrder(restoredOrder);
+              }
+            }
+
+            renderCustomerHeaderInfo();
+            await refreshAdminDashboardData();
+            showToast('Seluruh data backup berhasil dipulihkan!', 'success');
+          } catch (err) {
+            console.error('Restore Error:', err);
+            showToast('Gagal memulihkan file JSON. Pastikan file tidak rusak.', 'error');
+          } finally {
+            event.target.value = '';
+          }
+        },
+      });
+    }
+
+    function confirmClearAllOrders() {
+      showConfirmModal({
+        title: 'Hapus Semua Riwayat Pesanan',
+        message: 'Seluruh pesanan dan file PDF pelanggan di IndexedDB browser ini akan dihapus permanen. Lanjutkan?',
+        confirmText: 'Ya, Hapus Semua Pesanan',
+        danger: true,
+        onConfirm: async () => {
+          await dbClearAllOrders();
+          await refreshAdminDashboardData();
+          showToast('Semua data pesanan berhasil dihapus.', 'info');
+        },
+      });
+    }
+
+    function confirmResetSettings() {
+      showConfirmModal({
+        title: 'Reset Pengaturan ke Default',
+        message: 'Harga cetak, ambang deteksi warna, jam operasional, dan pengumuman akan dikembalikan ke nilai awal.',
+        confirmText: 'Ya, Reset Pengaturan',
+        danger: true,
+        onConfirm: () => {
+          savePrices({ ...DEFAULT_PRICES });
+          saveThresholds({ ...DEFAULT_THRESHOLDS });
+          saveOperationalHours(JSON.parse(JSON.stringify(DEFAULT_HOURS)));
+          saveAnnouncements([]);
+          renderCustomerHeaderInfo();
+          recalculateOrderSummary();
+          refreshAdminDashboardData();
+          showToast('Pengaturan telah dikembalikan ke nilai awal.', 'info');
+        },
+      });
+    }
+
+    // =========================================================================
+    // 14. INISIALISASI APLIKASI SAAT HALAMAN DIMUAT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      await ensureDefaultAdminCredentials();
+      renderCustomerHeaderInfo();
+      recalculateOrderSummary();
+
+      // Perbarui status buka/tutup secara otomatis setiap 60 detik
+      setInterval(() => {
+        if (appState.currentView === 'customer') {
+          renderCustomerHeaderInfo();
+        }
+      }, 60000);
+    });
+  </script>
+</body>
+</html>
